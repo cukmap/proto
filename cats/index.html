@@ -25,7 +25,7 @@ body.explore #timer,body.explore #score,body.explore #list,body.explore #ghostTa
 body.home:not(.menu) #modeBtn{display:block}
 #cross{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);display:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px #0006}#cross:before{left:6px;top:0;width:2px;height:14px}#cross:after{top:6px;left:0;height:2px;width:14px}
-body.locked #cross{display:block}
+body.locked:not(.third) #cross{display:block}
 #timer{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#0f1a14d9;color:#fff;border-radius:12px;padding:8px 16px;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px}
 #timer.low{color:#ff8a65}
 #score{position:absolute;right:14px;top:14px;background:#0f1a14d9;color:#fff;border-radius:12px;padding:9px 13px;font-size:15px;font-weight:800}
@@ -88,7 +88,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
   <h2>자유 탐방</h2><p class="sub">시간 제한 없이 마음껏 걸어 다녀요.</p>
   <button class="big" id="eResume">▶ 계속 걷기</button>
   <div class="row" style="margin-top:8px"><button class="big alt" id="eGame">🐟 츄르 게임 하기</button><button class="big alt" id="eOut">3D 지도로 나가기</button></div>
-  <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>Esc</b><span>이 메뉴</span></div>
+  <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>이 메뉴</span></div>
 </div></div>
 
 <div class="modal" id="start"><div class="box">
@@ -97,7 +97,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
   <div class="row"><div><label class="f" for="nick">닉네임</label><input class="f" id="nick" maxlength="12" placeholder="예: 성심고양이"></div>
     <div><label class="f" for="dept">학과 (선택)</label><input class="f" id="dept" maxlength="20" placeholder="예: 미디어기술콘텐츠학과"></div></div>
   <div class="row" style="margin-top:14px"><button class="big alt" id="back" style="flex:0 0 30%">← 돌아가기</button><button class="big" id="go">오늘의 판 시작</button></div>
-  <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프(고양이라 높이 뛰어요)</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>Esc</b><span>잠깐 멈춤</span></div>
+  <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프(고양이라 높이 뛰어요)</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>잠깐 멈춤</span></div>
   <div class="sec" id="rkTitle">오늘의 랭킹</div><div id="rkStart"></div>
 </div></div>
 
@@ -231,11 +231,11 @@ window.__cats = { get G() { return G; }, get pos() { return pos; } }; // 자동 
 
 // 모드: home(3D 지도) · explore(자유 탐방) · game(츄르 게임)
 let mode = 'home';
-async function flyOnCat() { if (flyOn) return; flyOn = true; await map.voxelFly({ on: true, walk: true, body: 'cat', x: 298, z: 89, yaw: -1.62 }); /* 정문 앞, 학교 쪽을 보고 시작 */ }
+async function flyOnCat() { if (flyOn) return; flyOn = true; await map.voxelFly({ on: true, walk: true, body: 'cat', view: 'third', x: 298, z: 89, yaw: -1.62 }); /* 정문 앞, 학교 쪽을 보고 시작 */ }
 async function clearGame() { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); await map.voxelUnstamp('ghost').catch(() => {}); G = null; ghost = null; }
 function setMode(m) { mode = m; for (const c of ['home', 'explore', 'playing']) document.body.classList.toggle(c, (m === 'game' ? 'playing' : m) === c); }
 async function goHome() { await clearGame(); open(null); setMode('home'); if (flyOn) { flyOn = false; pos = null; await map.voxelFly({ on: false }).catch(() => {}); } document.body.classList.remove('locked'); }
-async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); toast('화면을 누르고 W A S D로 걸어 보세요. Esc를 누르면 메뉴가 나와요.', 4500); }
+async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); toast('화면을 누르고 W A S D로 걸어 보세요. V는 고양이 눈으로 보기, Esc는 메뉴예요.', 5000); }
 async function goGameSetup() { await showStartBoard(); open('start'); }
 $('toMap').onclick = () => open(null);
 $('modeBtn').onclick = () => open('lobby');
@@ -247,7 +247,7 @@ $('eResume').onclick = () => { open(null); toast('화면을 누르면 이어서 
 $('eGame').onclick = goGameSetup;
 $('eOut').onclick = goHome;
 $('gOut').onclick = goHome;
-setMode('home'); open('lobby');
+setMode('home'); open('lobby'); document.body.classList.add('third');
 // 실수로 창을 닫지 않게(Ctrl+W 등): 걷는 중엔 닫기 전에 한 번 물어봄
 addEventListener('beforeunload', e => { if (mode !== 'home') { e.preventDefault(); e.returnValue = ''; } });
 
@@ -255,6 +255,7 @@ map.on('fly', e => {
   if ('locked' in e) { document.body.classList.toggle('locked', e.locked);
     if (mode === 'explore') { if (e.locked) open(null); else if (!document.querySelector('.modal.on')) open('emenu'); }
     if (G && !G.over) { if (e.locked) { G.running = true; open(null); } else { G.running = false; if (!document.querySelector('.modal.on')) open('menu'); } } }
+  if (e.view) document.body.classList.toggle('third', e.view === 'third');
   if (e.pos) { pos = e.pos; if (!START) START = { x: pos[0], z: pos[2], yaw: e.yaw };
     if (G && G.running && !G.over) { for (const s of T.spots) if (!G.got.has(s.id) && Math.hypot(pos[0] - s.x, pos[2] - s.z) < T.rules.near) eat(s); warmth(); } }
 });
