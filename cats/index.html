@@ -71,7 +71,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
   <div id="ghostTag"></div>
   <div id="list"><div class="t">오늘의 츄르가 있는 곳</div><ul id="ul"></ul><div id="warm"></div></div>
   <div id="exTag">🐾 자유 탐방 · Esc 메뉴</div>
-  <div id="clickhint">화면을 누르면 시작해요</div>
+  <div id="clickhint">잠깐 멈췄어요</div>
   <div id="pop"></div>
 </div>
 
@@ -189,7 +189,7 @@ async function newRound() {
   const B = await loadBoard(); ghost = B && B.ghost && B.ghost.path.length > 1 ? B.ghost : null;
   $('ghostTag').style.display = ghost ? 'block' : 'none'; if (ghost) $('ghostTag').textContent = `👻 오늘 1등 ${ghost.name} (🐟 ${ghost.score})의 고스트와 경주 중`;
   await map.voxelUnstamp('ghost').catch(() => {});
-  G.over = false; $('clickhint').textContent = '화면을 누르면 시작해요';
+  G.over = false; $('clickhint').textContent = '잠깐 멈췄어요';
 }
 async function eat(s) {
   G.got.add(s.id); G.gotT.push({ id: s.id, t: +G.t.toFixed(2) }); await map.voxelUnstamp('ch-' + s.id).catch(() => {});
@@ -235,15 +235,19 @@ async function flyOnCat() { if (flyOn) return; flyOn = true; await map.voxelFly(
 async function clearGame() { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); await map.voxelUnstamp('ghost').catch(() => {}); G = null; ghost = null; }
 function setMode(m) { mode = m; for (const c of ['home', 'explore', 'playing']) document.body.classList.toggle(c, (m === 'game' ? 'playing' : m) === c); }
 async function goHome() { await clearGame(); open(null); setMode('home'); if (flyOn) { flyOn = false; pos = null; await map.voxelFly({ on: false }).catch(() => {}); } document.body.classList.remove('locked'); }
-async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); toast('화면을 누르고 W A S D로 걸어 보세요. V는 고양이 눈으로 보기, Esc는 메뉴예요.', 5000); }
+async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); await go(); toast(TOUCH ? '왼쪽 아래 조이스틱으로 걷고, 화면을 끌어서 둘러봐요.' : 'W A S D로 걸어요. 화면을 누르면 마우스로 둘러볼 수 있어요. V는 고양이 눈, Esc는 메뉴예요.', 5000); }
 async function goGameSetup() { await showStartBoard(); open('start'); }
+// 화면을 누르지 않아도 바로 시작(패드·폰 포함): 걷기를 켜 둔 채 움직일 수 있게
+const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+async function go() { try { document.querySelector('#map iframe').contentWindow.focus(); } catch (_) {} await map.voxelFly({ activate: true }).catch(() => {}); }
+if (TOUCH) { document.getElementById('exTag').textContent = '🐾 자유 탐방 · Ⅱ 메뉴'; }
 $('toMap').onclick = () => open(null);
 $('modeBtn').onclick = () => open('lobby');
 $('toExplore').onclick = goExplore;
 $('toGame').onclick = goGameSetup;
 $('toRank').onclick = goGameSetup;
 $('back').onclick = () => { open(mode === 'explore' ? 'emenu' : 'lobby'); };
-$('eResume').onclick = () => { open(null); toast('화면을 누르면 이어서 걸어요.'); };
+$('eResume').onclick = () => { open(null); go(); };
 $('eGame').onclick = goGameSetup;
 $('eOut').onclick = goHome;
 $('gOut').onclick = goHome;
@@ -266,12 +270,12 @@ $('go').onclick = async () => {
   if (!T) { toast('오늘의 판을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); return; }
   open(null); setMode('game');
   await flyOnCat();
-  await newRound(); toast('화면을 누르면 3분이 시작돼요. 장소 이름을 보고 츄르를 찾아가요!', 4500);
+  await newRound(); await go(); toast('3분 시작! 장소 이름을 보고 츄르를 찾아가요.', 4000);
 };
-$('resume').onclick = () => { open(null); toast('화면을 누르면 이어서 해요.'); };
-$('restart').onclick = async () => { open(null); await newRound(); toast('처음부터 다시! 화면을 누르면 시작해요.'); };
+$('resume').onclick = () => { open(null); go(); };
+$('restart').onclick = async () => { open(null); await newRound(); await go(); toast('처음부터 다시!'); };
 $('quit').onclick = () => finish(true);
-$('again').onclick = async () => { open(null); await newRound(); toast('화면을 누르면 3분이 시작돼요.'); };
+$('again').onclick = async () => { open(null); await newRound(); await go(); toast('3분 시작!'); };
 $('home').onclick = goHome;
 
 try { await loadToday(); } catch (e) { toast(e.message, 6000); }
