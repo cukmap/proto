@@ -60,6 +60,23 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
 .res small{font-size:16px;color:var(--mute);font-weight:700}
 .tabs{display:flex;gap:6px;margin:14px 0 6px}.tabs button{font:inherit;font-size:13px;font-weight:800;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--mute)}.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d3a2c;color:#fff;font-size:13.5px;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60}#toast.on{opacity:1}
+/* 휴대폰(좁거나 낮은 화면, 2026-12-05): 위 줄에 시간·점수, 그 아래 장소 목록(이름만, 접기 가능) */
+@media (max-width:700px),(max-height:500px){
+#timer{top:10px;font-size:19px;padding:6px 12px}
+#score{top:10px;right:10px;font-size:13px;padding:7px 10px}
+#exTag{left:10px;top:10px;font-size:12.5px;padding:7px 10px}
+#list{left:10px;top:58px;width:auto;max-width:min(260px,64vw);font-size:12.5px;padding:8px 10px;border-radius:12px;pointer-events:auto}
+#list li small{display:none}
+#list .t{cursor:pointer;margin-bottom:2px}
+#list.min ul{display:none}#list.min #warm{margin-top:4px;padding-top:4px}
+#warm{font-size:12px}
+.box{padding:16px 16px;max-height:88vh}.box h2{font-size:19px}.box .sub{font-size:13.5px}
+.pick{padding:12px 12px;gap:10px}.pick .i{font-size:26px;width:32px}.pick small{font-size:12.5px}
+.big{font-size:14.5px;padding:12px 8px;white-space:nowrap}
+.res{font-size:38px}
+#toast{bottom:250px;max-width:calc(100% - 24px);width:max-content;text-align:center}
+}
+@media (max-height:500px){#list{top:52px}#list:not(.open) ul{display:none}}
 </style>
 </head>
 <body>
@@ -67,7 +84,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
 <div id="hud"><div id="cross"></div>
   <div id="timer">3:00</div>
   <div id="score">🐟 0 / 10</div>
-  <div id="list"><div class="t">오늘의 츄르가 있는 곳</div><ul id="ul"></ul><div id="warm"></div></div>
+  <div id="list"><div class="t" id="listT">오늘의 츄르가 있는 곳</div><ul id="ul"></ul><div id="warm"></div></div>
   <div id="exTag">🐾 자유 탐방 · Esc 메뉴</div>
   <div id="clickhint">잠깐 멈췄어요</div>
   <div id="pop"></div>
@@ -228,7 +245,14 @@ async function goGameSetup() { await showStartBoard(); open('start'); }
 // 화면을 누르지 않아도 바로 시작(패드·폰 포함): 걷기를 켜 둔 채 움직일 수 있게
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 async function go() { try { document.querySelector('#map iframe').contentWindow.focus(); } catch (_) {} await map.voxelFly({ activate: true }).catch(() => {}); }
-if (TOUCH) { document.getElementById('exTag').textContent = '🐾 자유 탐방 · Ⅱ 메뉴'; }
+if (TOUCH) { document.getElementById('exTag').textContent = '🐾 자유 탐방 · Ⅱ 메뉴';
+  // 터치 화면용 안내(키보드 대신)
+  const tk = '<b>조이스틱</b><span>왼쪽 아래 — 걷기, 끝까지 밀면 달리기</span><b>화면 끌기</b><span>둘러보기 (걸으면서 같이 돼요)</span><b>점프</b><span>고양이라 높이 뛰어요</span><b>시점</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Ⅱ</b><span>잠깐 멈춤</span>';
+  document.querySelectorAll('.keys').forEach(k => k.innerHTML = tk);
+  document.querySelector('#toMap small').textContent = '손가락으로 돌리고 확대하며 학교를 위에서 내려다봐요'; }
+// 장소 목록 접기·펴기(휴대폰): 제목을 누르면
+{ const L = $('list'), T0 = $('listT'), lab = () => { const small = matchMedia('(max-width:700px),(max-height:500px)').matches; T0.textContent = '오늘의 츄르가 있는 곳' + (small ? (L.classList.contains('min') || (innerHeight <= 500 && !L.classList.contains('open')) ? ' ▸' : ' ▾') : ''); };
+  T0.addEventListener('click', () => { if (innerHeight <= 500) L.classList.toggle('open'); else L.classList.toggle('min'); lab(); }); addEventListener('resize', lab); lab(); }
 $('toMap').onclick = () => open(null);
 $('modeBtn').onclick = () => open('lobby');
 $('toExplore').onclick = goExplore;
