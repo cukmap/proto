@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>치삼이의 츄르 대작전 · 성심교정</title>
 <!-- 시안: 고양이(치삼이)가 되어 cukmap 3D 지도(실제 모습, 실내 없음)를 고양이 눈높이로 돌아다니며 츄르를 모은다.
-     한 판 3분, 오늘의 츄르 10개(날짜마다 자리가 바뀌고 모두 같은 판). 오늘 랭킹 · 학과별 합계 · 1등의 고스트 고양이와 경주.
+     한 판 3분, 오늘의 츄르 10개(날짜마다 자리가 바뀌고 모두 같은 판). 오늘 랭킹 · 학과별 합계.
      츄르 자리 이름이 실제 장소라서, 잘하려면 학교 지리를 알아야 한다 → 랭킹이 학교 지리를 익히는 동기. 서버: cukmap.com/api/cats -->
 <style>
 :root{--g:#244f3d;--o:#e8552e;--ink:#26392f;--mute:#6b7a70;--line:#dfe7e0;--bg:#f7faf7}
@@ -14,7 +14,7 @@ body{font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;colo
 #map{position:fixed;inset:0}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
 body.playing #hud,body.explore #hud{display:block}
-body.explore #timer,body.explore #score,body.explore #list,body.explore #ghostTag{display:none!important}
+body.explore #timer,body.explore #score,body.explore #list{display:none!important}
 #exTag{position:absolute;left:14px;top:14px;background:#0f1a14d9;color:#fff;border-radius:12px;padding:9px 13px;font-size:13.5px;font-weight:700;display:none}body.explore #exTag{display:block}
 #lobby .box{width:min(520px,100%)}
 .pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;margin-top:10px;cursor:pointer}
@@ -35,7 +35,6 @@ body.locked:not(.third) #cross{display:block}
 #list li.got{color:#7f9a8b;text-decoration:line-through}
 #list li small{color:#b9d3c4}
 #warm{margin-top:6px;padding-top:6px;border-top:1px solid #ffffff22;font-weight:800}
-#ghostTag{position:absolute;right:14px;top:58px;background:#0f1a14b3;color:#cfe3ff;border-radius:10px;padding:6px 10px;font-size:12.5px;display:none}
 #clickhint{position:absolute;left:50%;top:60%;transform:translateX(-50%);background:#000a;color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;display:none}
 body.playing:not(.locked):not(.menu) #clickhint,body.explore:not(.locked):not(.menu) #clickhint{display:block}
 #pop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 8px #000a;opacity:0;transition:all .25s}
@@ -68,7 +67,6 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
 <div id="hud"><div id="cross"></div>
   <div id="timer">3:00</div>
   <div id="score">🐟 0 / 10</div>
-  <div id="ghostTag"></div>
   <div id="list"><div class="t">오늘의 츄르가 있는 곳</div><ul id="ul"></ul><div id="warm"></div></div>
   <div id="exTag">🐾 자유 탐방 · Esc 메뉴</div>
   <div id="clickhint">잠깐 멈췄어요</div>
@@ -140,7 +138,6 @@ function catCells(L) {
   o.push([0, 3, -1, L.base], [1, 3, -1, L.base], [0, 2, -2, '#1d2a22'], [1, 2, -2, '#1d2a22'], [0, 1, 3, L.base], [0, 2, 3, L.base], [0, 3, 3, L.base]);
   return o.map(q => [q[0], q[1] + 1, q[2], q[3]]);
 }
-const GHOST = catCells({ base: '#bcd6ff', b: '#e6f0ff' });
 // 츄르: 세워 둔 봉지(주황 몸통, 흰 띠, 보라 뚜껑) + 받침
 const CHURU = [];
 for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) CHURU.push([x, y, 0, y === 3 ? '#7b4bd8' : y === 1 ? '#ffffff' : '#ff8a3d']);
@@ -164,7 +161,7 @@ function rankHtml(B, title) {
 async function showStartBoard() { const B = await loadBoard(); $('rkTitle').textContent = `오늘의 랭킹 (${T ? T.day : ''})`; $('rkStart').innerHTML = rankHtml(B, ''); return B; }
 
 // 한 판 상태
-let G = null, pos = null, flyOn = false, START = null, ghost = null;
+let G = null, pos = null, flyOn = false, START = null;
 function open(id) { document.querySelectorAll('.modal').forEach(m => m.classList.toggle('on', m.id === id)); document.body.classList.toggle('menu', !!id); }
 function drawList() {
   $('ul').innerHTML = T.spots.map(s => `<li class="${G.got.has(s.id) ? 'got' : ''}">🐟 ${esc(s.name)} <small>— ${esc(s.hint)}</small></li>`).join('');
@@ -185,10 +182,6 @@ async function newRound() {
   await placeChuru(); warmth(); $('timer').textContent = mmss(T.rules.roundS); $('timer').classList.remove('low');
   if (START) await map.voxelFly({ teleport: true, x: START.x, z: START.z, yaw: START.yaw }).catch(() => {});
   if (pos && START) pos = [START.x, pos[1], START.z];
-  // 오늘 1등의 고스트
-  const B = await loadBoard(); ghost = B && B.ghost && B.ghost.path.length > 1 ? B.ghost : null;
-  $('ghostTag').style.display = ghost ? 'block' : 'none'; if (ghost) $('ghostTag').textContent = `👻 오늘 1등 ${ghost.name} (🐟 ${ghost.score})의 고스트와 경주 중`;
-  await map.voxelUnstamp('ghost').catch(() => {});
   G.over = false; $('clickhint').textContent = '잠깐 멈췄어요';
 }
 async function eat(s) {
@@ -197,7 +190,7 @@ async function eat(s) {
   if (G.got.size === T.spots.length) finish();
 }
 async function finish(quit) {
-  if (G.over) return; G.over = true; G.running = false; await map.voxelFly({ unlock: true }).catch(() => {}); await map.voxelUnstamp('ghost').catch(() => {});
+  if (G.over) return; G.over = true; G.running = false; await map.voxelFly({ unlock: true }).catch(() => {})
   const n = G.got.size, last = G.gotT.length ? Math.max(...G.gotT.map(g => g.t)) : T.rules.roundS;
   $('endTitle').textContent = n === T.spots.length ? '🎉 오늘의 츄르를 모두 모았어요!' : quit ? '여기까지 할게요' : '⏰ 시간 끝!';
   $('endScore').innerHTML = `🐟 ${n}<small> / ${T.spots.length}</small>`;
@@ -211,19 +204,14 @@ async function finish(quit) {
   } catch (e) { $('endSub').textContent += ' (' + e.message + ')'; $('rkEnd').innerHTML = rankHtml(await loadBoard(), '오늘의 랭킹'); }
 }
 
-// 시간·길 기록·고스트(멈춘 동안은 흐르지 않음)
-let lastNow = 0, ghostAt = 0;
+// 시간·길 기록(멈춘 동안은 흐르지 않음)
+let lastNow = 0;
 function tick() {
   const now = performance.now(), dt = Math.min(2, (now - (lastNow || now)) / 1000); lastNow = now; // 실제 흐른 시간(화면이 느려도 3분은 3분)
   if (!G || !G.running || G.over) return;
   G.t += dt;
   const left = T.rules.roundS - G.t; $('timer').textContent = mmss(left); $('timer').classList.toggle('low', left < 30);
   while (pos && G.t >= G.nextP) { G.path.push(pos.map(v => +v.toFixed(1))); G.nextP += T.rules.pathDt; }
-  if (ghost && now - ghostAt > 200) { ghostAt = now; const P = ghost.path, f = G.t / T.rules.pathDt, i = Math.floor(f);
-    if (i + 1 < P.length) { const a = P[i], b = P[i + 1], u = f - i, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, z = a[2] + (b[2] - a[2]) * u;
-      const dx = b[0] - a[0], dz = b[2] - a[2], ang = Math.atan2(dx, -dz), rot = ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
-      map.voxelStamp({ id: 'ghost', x, z, y, rot, cells: GHOST }).catch(() => {}); }
-    else map.voxelUnstamp('ghost').catch(() => {}); }
   if (left <= 0) finish();
 }
 setInterval(tick, 100); // 화면 그리기와 따로 돌아서 지도가 무거워도 시간은 정확
@@ -232,10 +220,10 @@ window.__cats = { get G() { return G; }, get pos() { return pos; } }; // 자동 
 // 모드: home(3D 지도) · explore(자유 탐방) · game(츄르 게임)
 let mode = 'home';
 async function flyOnCat() { if (flyOn) return; flyOn = true; await map.voxelFly({ on: true, walk: true, body: 'cat', view: 'third', x: 298, z: 89, yaw: -1.62 }); /* 정문 앞, 학교 쪽을 보고 시작 */ }
-async function clearGame() { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); await map.voxelUnstamp('ghost').catch(() => {}); G = null; ghost = null; }
+async function clearGame() { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); G = null; }
 function setMode(m) { mode = m; for (const c of ['home', 'explore', 'playing']) document.body.classList.toggle(c, (m === 'game' ? 'playing' : m) === c); }
 async function goHome() { await clearGame(); open(null); setMode('home'); if (flyOn) { flyOn = false; pos = null; await map.voxelFly({ on: false }).catch(() => {}); } document.body.classList.remove('locked'); }
-async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); await go(); toast(TOUCH ? '왼쪽 아무 데나 눌러 걷고, 오른쪽을 끌어 둘러봐요. 두 손가락을 같이 써도 돼요.' : 'W A S D로 걸어요. 화면을 누르면 마우스로 둘러볼 수 있어요. V는 고양이 눈, Esc는 메뉴예요.', 5000); }
+async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); await go(); toast(TOUCH ? '왼쪽 아래 조이스틱으로 걷고, 화면을 끌어 둘러봐요. 두 손가락을 같이 써도 돼요.' : 'W A S D로 걸어요. 화면을 누르면 마우스로 둘러볼 수 있어요. V는 고양이 눈, Esc는 메뉴예요.', 5000); }
 async function goGameSetup() { await showStartBoard(); open('start'); }
 // 화면을 누르지 않아도 바로 시작(패드·폰 포함): 걷기를 켜 둔 채 움직일 수 있게
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
