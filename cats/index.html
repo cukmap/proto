@@ -91,7 +91,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
 
 <div class="modal" id="start"><div class="box">
   <h2>🐈 치삼이의 츄르 대작전</h2>
-  <p class="sub">치삼이가 되어 성심교정을 돌아다니며 <b>3분 안에 츄르를 최대한 많이</b> 모으세요. 츄르는 오늘 하루 모두 같은 곳에 있고, 내일이면 자리가 바뀌어요. 어디에 있는지는 <b>장소 이름</b>만 알려 줘요. 학교를 잘 아는 고양이가 이겨요.</p>
+  <p class="sub">치삼이가 되어 성심교정을 돌아다니며 <b>3분 안에 츄르를 최대한 많이</b> 모으세요. 츄르는 오늘 하루 모두 같은 곳에 있고, 내일이면 자리가 바뀌어요. 10개를 다 모으면 그 자리에서 끝나고, 더 빨리 모은 사람이 위로 가요. 어디에 있는지는 <b>장소 이름</b>만 알려 줘요. 학교를 잘 아는 고양이가 이겨요.</p>
   <div class="row"><div><label class="f" for="nick">닉네임</label><input class="f" id="nick" maxlength="12" placeholder="예: 성심고양이"></div>
     <div><label class="f" for="dept">학과 (선택)</label><input class="f" id="dept" maxlength="20" placeholder="예: 미디어기술콘텐츠학과"></div></div>
   <div class="row" style="margin-top:14px"><button class="big alt" id="back" style="flex:0 0 30%">← 돌아가기</button><button class="big" id="go">오늘의 판 시작</button></div>
@@ -126,7 +126,7 @@ const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
 let ID = ls.get('cukcats.id', ''); if (!/^[A-Za-z0-9_-]{20,64}$/.test(ID)) { ID = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'[b & 63]).join(''); ls.set('cukcats.id', ID); }
 const api = async (p, o = {}) => { const r = await fetch(API + p, { ...o, headers: { 'content-type': 'application/json', 'x-cats-id': ID, ...(o.headers || {}) } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '서버에 닿지 않았어요.'); return j; };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const secs = ms => (ms / 1000).toFixed(1) + '초';
+const secs = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }; // 플레이 시간 m:ss
 $('nick').value = ls.get('cukcats.name', ''); $('dept').value = ls.get('cukcats.dept', '');
 
 // 블록 모형(한 칸 25cm)
@@ -191,15 +191,15 @@ async function eat(s) {
 }
 async function finish(quit) {
   if (G.over) return; G.over = true; G.running = false; await map.voxelFly({ unlock: true }).catch(() => {})
-  const n = G.got.size, last = G.gotT.length ? Math.max(...G.gotT.map(g => g.t)) : T.rules.roundS;
+  const n = G.got.size, play = n === T.spots.length ? Math.max(...G.gotT.map(g => g.t)) : T.rules.roundS, playTxt = secs(play * 1000);
   $('endTitle').textContent = n === T.spots.length ? '🎉 오늘의 츄르를 모두 모았어요!' : quit ? '여기까지 할게요' : '⏰ 시간 끝!';
   $('endScore').innerHTML = `🐟 ${n}<small> / ${T.spots.length}</small>`;
-  $('endSub').textContent = n ? `마지막 츄르를 ${last.toFixed(1)}초에 먹었어요. 기록을 올리는 중…` : '츄르를 하나도 못 먹었어요. 하나 이상 먹어야 랭킹에 올라가요. 장소 이름을 보고 다시 도전해 보세요!';
+  $('endSub').textContent = n ? `플레이 시간 ${playTxt}. 기록을 올리는 중…` : '츄르를 하나도 못 먹었어요. 하나 이상 먹어야 랭킹에 올라가요. 장소 이름을 보고 다시 도전해 보세요!';
   $('rkEnd').innerHTML = ''; open('end');
   // 마지막 위치를 길에 넣고 올림
   if (pos) G.path.push(pos.map(v => +v.toFixed(1)));
   try { const B = await api('/run', { method: 'POST', body: JSON.stringify({ day: T.day, name: ls.get('cukcats.name', '익명'), dept: ls.get('cukcats.dept', ''), got: G.gotT, path: G.path }) });
-    if (n) $('endSub').textContent = `마지막 츄르를 ${last.toFixed(1)}초에 먹었어요.` + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
+    if (n) $('endSub').textContent = `플레이 시간 ${playTxt}.` + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
     $('rkEnd').innerHTML = rankHtml(B, '오늘의 랭킹');
   } catch (e) { $('endSub').textContent += ' (' + e.message + ')'; $('rkEnd').innerHTML = rankHtml(await loadBoard(), '오늘의 랭킹'); }
 }
