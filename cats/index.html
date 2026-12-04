@@ -235,7 +235,7 @@ async function flyOnCat() { if (flyOn) return; flyOn = true; await map.voxelFly(
 async function clearGame() { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); await map.voxelUnstamp('ghost').catch(() => {}); G = null; ghost = null; }
 function setMode(m) { mode = m; for (const c of ['home', 'explore', 'playing']) document.body.classList.toggle(c, (m === 'game' ? 'playing' : m) === c); }
 async function goHome() { await clearGame(); open(null); setMode('home'); if (flyOn) { flyOn = false; pos = null; await map.voxelFly({ on: false }).catch(() => {}); } document.body.classList.remove('locked'); }
-async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); await go(); toast(TOUCH ? '왼쪽 아래 조이스틱으로 걷고, 화면을 끌어서 둘러봐요.' : 'W A S D로 걸어요. 화면을 누르면 마우스로 둘러볼 수 있어요. V는 고양이 눈, Esc는 메뉴예요.', 5000); }
+async function goExplore() { await clearGame(); open(null); setMode('explore'); await flyOnCat(); await go(); toast(TOUCH ? '왼쪽 아무 데나 눌러 걷고, 오른쪽을 끌어 둘러봐요. 두 손가락을 같이 써도 돼요.' : 'W A S D로 걸어요. 화면을 누르면 마우스로 둘러볼 수 있어요. V는 고양이 눈, Esc는 메뉴예요.', 5000); }
 async function goGameSetup() { await showStartBoard(); open('start'); }
 // 화면을 누르지 않아도 바로 시작(패드·폰 포함): 걷기를 켜 둔 채 움직일 수 있게
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
