@@ -198,7 +198,7 @@ function pop(t) { const el = $('pop'); el.textContent = t; el.classList.add('on'
 async function newRound() {
   // 화면을 켜 둔 채 날짜가 바뀌었으면 오늘의 판을 다시 받아 옴(어제 판으로 3분을 하고 기록이 거절되지 않게)
   try { const n = await api('/today'); if (!T || n.day !== T.day) { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); T = n; } } catch (_) {}
-  G = { t: 0, got: new Set(), gotT: [], over: true, running: false }; // 준비가 끝날 때까지는 시작 안 함
+  G = { t: 0, got: new Set(), gotT: [], path: [], nextP: 0, over: true, running: false }; // 준비가 끝날 때까지는 시작 안 함
   drawList(); $('clickhint').textContent = '츄르를 놓는 중…';
   await placeChuru(); warmth(); $('timer').textContent = mmss(T.rules.roundS); $('timer').classList.remove('low');
   if (START) await map.voxelFly({ teleport: true, x: START.x, z: START.z, yaw: START.yaw }).catch(() => {});
@@ -218,7 +218,8 @@ async function finish(quit) {
   $('endSub').textContent = n ? `플레이 시간 ${playTxt}. 기록을 올리는 중…` : '츄르를 하나도 못 먹었어요. 하나 이상 먹어야 랭킹에 올라가요. 장소 이름을 보고 다시 도전해 보세요!';
   $('rkEnd').innerHTML = ''; open('end');
   // 기록 올리기
-  try { const B = await api('/run', { method: 'POST', body: JSON.stringify({ day: T.day, name: ls.get('cukcats.name', '익명'), dept: ls.get('cukcats.dept', ''), got: G.gotT }) });
+  if (pos) G.path.push([+pos[0].toFixed(1), +pos[2].toFixed(1)]);
+  try { const B = await api('/run', { method: 'POST', body: JSON.stringify({ day: T.day, name: ls.get('cukcats.name', '익명'), dept: ls.get('cukcats.dept', ''), got: G.gotT, path: G.path }) });
     if (n) $('endSub').textContent = `플레이 시간 ${playTxt}.` + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
     $('rkEnd').innerHTML = rankHtml(B, '오늘의 랭킹');
   } catch (e) { $('endSub').textContent += ' (' + e.message + ')'; $('rkEnd').innerHTML = rankHtml(await loadBoard(), '오늘의 랭킹'); }
@@ -230,6 +231,8 @@ function tick() {
   const now = performance.now(), dt = Math.min(2, (now - (lastNow || now)) / 1000); lastNow = now; // 실제 흐른 시간(화면이 느려도 3분은 3분)
   if (!G || !G.running || G.over) return;
   G.t += dt;
+  // 지나간 길(1초마다 x, z): 검사용이 아니라 발표 자료·동선 보기용 기록
+  while (pos && G.t >= G.nextP) { G.path.push([+pos[0].toFixed(1), +pos[2].toFixed(1)]); G.nextP += 1; }
   const left = T.rules.roundS - G.t; $('timer').textContent = mmss(left); $('timer').classList.toggle('low', left < 30);
   if (left <= 0) finish();
 }
