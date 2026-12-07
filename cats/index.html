@@ -172,7 +172,11 @@ const CHURU = [];
 for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) CHURU.push([x, y, 0, y === 3 ? '#7b4bd8' : y === 1 ? '#ffffff' : '#ff8a3d']);
 CHURU.push([0, 4, 0, '#7b4bd8']);
 
-const map = await CUKmap.create('#map', { view: '3d', focus: '니콜스관', indoor: false }); // 게임엔 실내가 없어 실내 묶음은 받지 않음
+// 지도를 못 그리는 환경(3D 그래픽(WebGL)이 꺼진 브라우저·아주 오래된 휴대폰)이나 지도를 못 받아 온 경우: 전에는 첫 화면 버튼이 아무 반응 없이 멈춰 있었다 → 이유와 할 일을 알려 줌(2026-12-07)
+const mapFail = why => { const b = document.querySelector('#lobby .box'); b.innerHTML = `<h2>🐈 치삼이와 성심교정</h2><p class="sub">${why}</p><p class="sub">카카오톡 등 앱 안에서 열었다면 오른쪽 위 메뉴의 <b>「다른 브라우저로 열기」</b>로 크롬·사파리에서 열어 보세요.</p><button class="big" onclick="location.reload()">다시 불러오기</button>`; document.getElementById('lobby').classList.add('on'); };
+{ let ok = false; try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (_) {} if (!ok) { mapFail('이 브라우저에서는 3D 지도를 그릴 수 없어요(3D 그래픽 기능이 꺼져 있거나 지원하지 않아요).'); return; } }
+let map; try { map = await Promise.race([CUKmap.create('#map', { view: '3d', focus: '니콜스관', indoor: false }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 40000))]); } // 게임엔 실내가 없어 실내 묶음은 받지 않음
+catch (e) { mapFail('지도를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요.'); return; }
 
 // 오늘의 판
 let T = null;
@@ -180,7 +184,7 @@ async function loadToday() { T = await api('/today'); }
 async function loadBoard() { try { return await api('/board'); } catch (e) { return null; } }
 function rankHtml(B, title) {
   if (!B) return '<div class="empty">랭킹을 불러오지 못했어요.</div>';
-  const top = B.top.length ? `<table class="rk">${B.top.map(r => `<tr class="${r.me ? 'me' : ''}"${r.id ? ` data-run="${r.id}" title="누르면 이 기록의 지나간 길을 지도에서 봐요"` : ''}><td class="n">${r.rank}</td><td>${esc(r.name)}${r.dept ? ` <small style="color:var(--mute)">${esc(r.dept)}</small>` : ''}${r.id ? '<span class="rt">길 보기 ›</span>' : ''}</td><td class="s">🐟 ${r.score} · ${secs(r.ms)}</td></tr>`).join('')}</table>` : '<div class="empty">아직 아무도 안 했어요. 첫 기록의 주인공이 되어 보세요!</div>';
+  const top = B.top.length ? `<table class="rk">${B.top.map(r => `<tr class="${r.me ? 'me' : ''}"${r.id ? ` data-run="${r.id}" tabindex="0" role="button" title="누르면 이 기록의 지나간 길을 지도에서 봐요"` : ''}><td class="n">${r.rank}</td><td>${esc(r.name)}${r.dept ? ` <small style="color:var(--mute)">${esc(r.dept)}</small>` : ''}${r.id ? '<span class="rt">길 보기 ›</span>' : ''}</td><td class="s">🐟 ${r.score} · ${secs(r.ms)}</td></tr>`).join('')}</table>` : '<div class="empty">아직 아무도 안 했어요. 첫 기록의 주인공이 되어 보세요!</div>';
   const dp = B.depts.length ? `<table class="rk">${B.depts.map((d, i) => `<tr><td class="n">${i + 1}</td><td>${esc(d.dept)} <small style="color:var(--mute)">${d.people}명</small></td><td class="s">🐟 ${d.total}</td></tr>`).join('')}</table>` : '<div class="empty">학과를 적고 하면 학과별 합계에 들어가요.</div>';
   const me = B.me ? `<p class="sub" style="margin:8px 2px 0">내 오늘 최고 기록: <b>${B.me.rank}등</b> (🐟 ${B.me.score} · ${secs(B.me.ms)}) · 오늘 ${B.players}명 참여</p>` : `<p class="sub" style="margin:8px 2px 0">오늘 ${B.players}명 참여</p>`;
   const id = 'tb' + Math.random().toString(36).slice(2, 7);
@@ -323,6 +327,7 @@ async function showRoute(id) {
 }
 async function closeRoute() { await map.clearLine('route').catch(() => {}); await map.clearPins().catch(() => {}); document.body.classList.remove('route'); open(routeBack || 'lobby'); }
 document.addEventListener('click', e => { const tr = e.target.closest && e.target.closest('tr[data-run]'); if (tr) showRoute(+tr.dataset.run); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const tr = e.target.closest && e.target.closest('tr[data-run]'); if (tr) { e.preventDefault(); showRoute(+tr.dataset.run); } });
 $('rtClose').onclick = closeRoute;
 
 try { await loadToday(); } catch (e) { toast(e.message, 6000); }
