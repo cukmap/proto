@@ -194,6 +194,8 @@ async function placeChuru() { await Promise.all(T.spots.map(s => map.voxelStamp(
 function pop(t) { const el = $('pop'); el.textContent = t; el.classList.add('on'); clearTimeout(pop.t); pop.t = setTimeout(() => el.classList.remove('on'), 1100); }
 
 async function newRound() {
+  // 화면을 켜 둔 채 날짜가 바뀌었으면 오늘의 판을 다시 받아 옴(어제 판으로 3분을 하고 기록이 거절되지 않게)
+  try { const n = await api('/today'); if (!T || n.day !== T.day) { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); T = n; } } catch (_) {}
   G = { t: 0, got: new Set(), gotT: [], over: true, running: false }; // 준비가 끝날 때까지는 시작 안 함
   drawList(); $('clickhint').textContent = '츄르를 놓는 중…';
   await placeChuru(); warmth(); $('timer').textContent = mmss(T.rules.roundS); $('timer').classList.remove('low');
