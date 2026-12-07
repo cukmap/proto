@@ -2,14 +2,15 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>치삼이의 츄르 대작전 · 성심교정</title>
 <!-- 시안: 고양이(치삼이)가 되어 cukmap 3D 지도(실제 모습, 실내 없음)를 고양이 눈높이로 돌아다니며 츄르를 모은다.
      한 판 3분, 오늘의 츄르 5개(날짜마다 자리가 바뀌고 모두 같은 판). 오늘 랭킹 · 학과별 합계.
      츄르 자리 이름이 실제 장소라서, 잘하려면 학교 지리를 알아야 한다 → 랭킹이 학교 지리를 익히는 동기. 서버: cukmap.com/api/cats -->
 <style>
 :root{--g:#244f3d;--o:#e8552e;--ink:#26392f;--mute:#6b7a70;--line:#dfe7e0;--bg:#f7faf7}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none} /* 2026-12-07: 아래로 끌어 새로고침·튕김으로 게임이 날아가지 않게. viewport-fit=cover 뺌: 아이폰 가로 화면에서 조작 버튼이 노치 밑에 깔리지 않게 */
+#hud,#hud *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:#0f1a14;overflow:hidden}
 #map{position:fixed;inset:0}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
@@ -141,7 +142,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const toast = (t, ms = 2800) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); };
 const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
 let ID = ls.get('cukcats.id', ''); if (!/^[A-Za-z0-9_-]{20,64}$/.test(ID)) { ID = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'[b & 63]).join(''); ls.set('cukcats.id', ID); }
-const api = async (p, o = {}) => { const r = await fetch(API + p, { ...o, headers: { 'content-type': 'application/json', 'x-cats-id': ID, ...(o.headers || {}) } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '서버에 닿지 않았어요.'); return j; };
+// 2026-12-07: 인터넷이 잠깐 끊기면(휴대폰에서 흔함) 영어 오류(Failed to fetch) 대신 우리말로, 그리고 두 번 더 다시 시도(서버가 거절한 건 다시 안 함)
+const api = async (p, o = {}) => { let r; for (let k = 0; ; k++) { try { r = await fetch(API + p, { ...o, headers: { 'content-type': 'application/json', 'x-cats-id': ID, ...(o.headers || {}) } }); break; } catch (e) { if (k >= 2) throw new Error('인터넷 연결이 끊겨 서버에 닿지 않았어요.'); await new Promise(ok => setTimeout(ok, 1500)); } } const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '서버에 닿지 않았어요.'); return j; };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const secs = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }; // 플레이 시간 m:ss
 $('nick').value = ls.get('cukcats.name', ''); $('dept').value = ls.get('cukcats.dept', '');
