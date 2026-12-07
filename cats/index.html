@@ -160,7 +160,7 @@ const CHURU = [];
 for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) CHURU.push([x, y, 0, y === 3 ? '#7b4bd8' : y === 1 ? '#ffffff' : '#ff8a3d']);
 CHURU.push([0, 4, 0, '#7b4bd8']);
 
-const map = await CUKmap.create('#map', { view: '3d', focus: '니콜스관' });
+const map = await CUKmap.create('#map', { view: '3d', focus: '니콜스관', indoor: false }); // 게임엔 실내가 없어 실내 묶음은 받지 않음
 
 // 오늘의 판
 let T = null;
