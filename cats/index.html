@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>치삼이의 츄르 대작전 · 성심교정</title>
 <!-- 시안: 고양이(치삼이)가 되어 cukmap 3D 지도(실제 모습, 실내 없음)를 고양이 눈높이로 돌아다니며 츄르를 모은다.
-     한 판 3분, 오늘의 츄르 10개(날짜마다 자리가 바뀌고 모두 같은 판). 오늘 랭킹 · 학과별 합계.
+     한 판 3분, 오늘의 츄르 5개(날짜마다 자리가 바뀌고 모두 같은 판). 오늘 랭킹 · 학과별 합계.
      츄르 자리 이름이 실제 장소라서, 잘하려면 학교 지리를 알아야 한다 → 랭킹이 학교 지리를 익히는 동기. 서버: cukmap.com/api/cats -->
 <style>
 :root{--g:#244f3d;--o:#e8552e;--ink:#26392f;--mute:#6b7a70;--line:#dfe7e0;--bg:#f7faf7}
@@ -83,7 +83,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
 <div id="map"></div>
 <div id="hud"><div id="cross"></div>
   <div id="timer">3:00</div>
-  <div id="score">🐟 0 / 10</div>
+  <div id="score">🐟 0 / 5</div>
   <div id="list"><div class="t" id="listT">오늘의 츄르가 있는 곳</div><ul id="ul"></ul><div id="warm"></div></div>
   <div id="exTag">🐾 자유 탐방 · Esc 메뉴</div>
   <div id="clickhint">잠깐 멈췄어요</div>
@@ -108,7 +108,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
 
 <div class="modal" id="start"><div class="box">
   <h2>🐈 치삼이의 츄르 대작전</h2>
-  <p class="sub">치삼이가 되어 성심교정을 돌아다니며 <b>3분 안에 츄르를 최대한 많이</b> 모으세요. 츄르는 오늘 하루 모두 같은 곳에 있고, 내일이면 자리가 바뀌어요. 10개를 다 모으면 그 자리에서 끝나고, 더 빨리 모은 사람이 위로 가요. 어디에 있는지는 <b>장소 이름</b>만 알려 줘요. 학교를 잘 아는 고양이가 이겨요.</p>
+  <p class="sub">치삼이가 되어 성심교정을 돌아다니며 <b>3분 안에 츄르를 최대한 많이</b> 모으세요. 츄르는 오늘 하루 모두 같은 곳에 있고, 내일이면 자리가 바뀌어요. 5개를 다 모으면 그 자리에서 끝나고, 더 빨리 모은 사람이 위로 가요. 어디에 있는지는 <b>장소 이름</b>만 알려 줘요. 학교를 잘 아는 고양이가 이겨요.</p>
   <div class="row"><div><label class="f" for="nick">닉네임</label><input class="f" id="nick" maxlength="12" placeholder="예: 성심고양이"></div>
     <div><label class="f" for="dept">학과 (선택)</label><input class="f" id="dept" maxlength="20" placeholder="예: 미디어기술콘텐츠학과"></div></div>
   <div class="row" style="margin-top:14px"><button class="big alt" id="back" style="flex:0 0 30%">← 돌아가기</button><button class="big" id="go">오늘의 판 시작</button></div>
