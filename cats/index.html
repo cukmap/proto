@@ -194,7 +194,7 @@ async function placeChuru() { await Promise.all(T.spots.map(s => map.voxelStamp(
 function pop(t) { const el = $('pop'); el.textContent = t; el.classList.add('on'); clearTimeout(pop.t); pop.t = setTimeout(() => el.classList.remove('on'), 1100); }
 
 async function newRound() {
-  G = { t: 0, got: new Set(), gotT: [], path: [], nextP: 0, over: true, running: false }; // 준비가 끝날 때까지는 시작 안 함
+  G = { t: 0, got: new Set(), gotT: [], over: true, running: false }; // 준비가 끝날 때까지는 시작 안 함
   drawList(); $('clickhint').textContent = '츄르를 놓는 중…';
   await placeChuru(); warmth(); $('timer').textContent = mmss(T.rules.roundS); $('timer').classList.remove('low');
   if (START) await map.voxelFly({ teleport: true, x: START.x, z: START.z, yaw: START.yaw }).catch(() => {});
@@ -213,22 +213,20 @@ async function finish(quit) {
   $('endScore').innerHTML = `🐟 ${n}<small> / ${T.spots.length}</small>`;
   $('endSub').textContent = n ? `플레이 시간 ${playTxt}. 기록을 올리는 중…` : '츄르를 하나도 못 먹었어요. 하나 이상 먹어야 랭킹에 올라가요. 장소 이름을 보고 다시 도전해 보세요!';
   $('rkEnd').innerHTML = ''; open('end');
-  // 마지막 위치를 길에 넣고 올림
-  if (pos) G.path.push(pos.map(v => +v.toFixed(1)));
-  try { const B = await api('/run', { method: 'POST', body: JSON.stringify({ day: T.day, name: ls.get('cukcats.name', '익명'), dept: ls.get('cukcats.dept', ''), got: G.gotT, path: G.path }) });
+  // 기록 올리기
+  try { const B = await api('/run', { method: 'POST', body: JSON.stringify({ day: T.day, name: ls.get('cukcats.name', '익명'), dept: ls.get('cukcats.dept', ''), got: G.gotT }) });
     if (n) $('endSub').textContent = `플레이 시간 ${playTxt}.` + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
     $('rkEnd').innerHTML = rankHtml(B, '오늘의 랭킹');
   } catch (e) { $('endSub').textContent += ' (' + e.message + ')'; $('rkEnd').innerHTML = rankHtml(await loadBoard(), '오늘의 랭킹'); }
 }
 
-// 시간·길 기록(멈춘 동안은 흐르지 않음)
+// 시간(멈춘 동안은 흐르지 않음)
 let lastNow = 0;
 function tick() {
   const now = performance.now(), dt = Math.min(2, (now - (lastNow || now)) / 1000); lastNow = now; // 실제 흐른 시간(화면이 느려도 3분은 3분)
   if (!G || !G.running || G.over) return;
   G.t += dt;
   const left = T.rules.roundS - G.t; $('timer').textContent = mmss(left); $('timer').classList.toggle('low', left < 30);
-  while (pos && G.t >= G.nextP) { G.path.push(pos.map(v => +v.toFixed(1))); G.nextP += T.rules.pathDt; }
   if (left <= 0) finish();
 }
 setInterval(tick, 100); // 화면 그리기와 따로 돌아서 지도가 무거워도 시간은 정확
