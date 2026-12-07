@@ -229,7 +229,9 @@ function tick() {
   const left = T.rules.roundS - G.t; $('timer').textContent = mmss(left); $('timer').classList.toggle('low', left < 30);
   if (left <= 0) finish();
 }
-setInterval(tick, 100); // 화면 그리기와 따로 돌아서 지도가 무거워도 시간은 정확
+setInterval(tick, 100);
+// 다른 앱·탭으로 넘어가면 그동안 시간이 흐르지 않게 잠깐 멈춤(휴대폰에서 알림·전화로 화면을 벗어나도 3분이 줄지 않게)
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.running && !G.over) { G.running = false; map.voxelFly({ unlock: true }).catch(() => {}); open('menu'); } }); // 화면 그리기와 따로 돌아서 지도가 무거워도 시간은 정확
 window.__cats = { get G() { return G; }, get pos() { return pos; } }; // 자동 시험용
 
 // 모드: home(3D 지도) · explore(자유 탐방) · game(츄르 게임)
