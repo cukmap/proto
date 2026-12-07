@@ -60,6 +60,13 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
 .res{font-size:44px;font-weight:900;text-align:center;margin:6px 0}
 .res small{font-size:16px;color:var(--mute);font-weight:700}
 .tabs{display:flex;gap:6px;margin:14px 0 6px}.tabs button{font:inherit;font-size:13px;font-weight:800;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--mute)}.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+/* 랭킹에서 이름을 누르면 그 사람의 지나간 길 보기(2026-12-07) */
+table.rk tr[data-run]{cursor:pointer}table.rk tr[data-run]:hover td{background:var(--bg)}table.rk .rt{font-size:11px;color:var(--o);font-weight:800;white-space:nowrap;margin-left:4px}
+#routeBar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:25;display:none;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px #0004;font-size:14px;max-width:calc(100% - 24px)}
+body.route #routeBar{display:flex}body.route #hud,body.route #modeBtn{display:none!important}
+#routeBar small{color:var(--mute)}#routeBar i{display:inline-block;width:22px;height:5px;border-radius:3px;background:var(--o);vertical-align:middle;margin-right:6px}
+@media (max-width:700px),(max-height:500px){#routeBar{left:10px;right:auto;transform:none;top:10px;font-size:13px;padding:8px 8px 8px 12px;max-width:calc(100% - 110px)}#routeBar .rth,#routeBar br{display:none}}
+#routeBar button{font:inherit;font-size:13.5px;font-weight:800;border:0;border-radius:10px;padding:9px 14px;background:var(--g);color:#fff;cursor:pointer;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d3a2c;color:#fff;font-size:13.5px;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60}#toast.on{opacity:1}
 /* 휴대폰(좁거나 낮은 화면, 2026-12-05): 위 줄에 시간·점수, 그 아래 장소 목록(이름만, 접기 가능) */
 @media (max-width:700px),(max-height:500px){
@@ -131,6 +138,7 @@ table.rk tr.me td{background:#fff3ec;font-weight:800}
   <div class="row"><button class="big" id="again">한 판 더</button><button class="big alt" id="home">3D 지도로</button></div>
   <div id="rkEnd"></div>
 </div></div>
+<div id="routeBar"><span><i></i><b id="rtName"></b> <small id="rtInfo"></small><br><small class="rth">초록 핀이 그날의 츄르 자리예요</small></span><button id="rtClose">닫기</button></div>
 <div id="toast"></div>
 
 <script src="https://cukmap.com/kit/v1/cukmap.js"></script>
@@ -170,7 +178,7 @@ async function loadToday() { T = await api('/today'); }
 async function loadBoard() { try { return await api('/board'); } catch (e) { return null; } }
 function rankHtml(B, title) {
   if (!B) return '<div class="empty">랭킹을 불러오지 못했어요.</div>';
-  const top = B.top.length ? `<table class="rk">${B.top.map(r => `<tr class="${r.me ? 'me' : ''}"><td class="n">${r.rank}</td><td>${esc(r.name)}${r.dept ? ` <small style="color:var(--mute)">${esc(r.dept)}</small>` : ''}</td><td class="s">🐟 ${r.score} · ${secs(r.ms)}</td></tr>`).join('')}</table>` : '<div class="empty">아직 아무도 안 했어요. 첫 기록의 주인공이 되어 보세요!</div>';
+  const top = B.top.length ? `<table class="rk">${B.top.map(r => `<tr class="${r.me ? 'me' : ''}"${r.id ? ` data-run="${r.id}" title="누르면 이 기록의 지나간 길을 지도에서 봐요"` : ''}><td class="n">${r.rank}</td><td>${esc(r.name)}${r.dept ? ` <small style="color:var(--mute)">${esc(r.dept)}</small>` : ''}${r.id ? '<span class="rt">길 보기 ›</span>' : ''}</td><td class="s">🐟 ${r.score} · ${secs(r.ms)}</td></tr>`).join('')}</table>` : '<div class="empty">아직 아무도 안 했어요. 첫 기록의 주인공이 되어 보세요!</div>';
   const dp = B.depts.length ? `<table class="rk">${B.depts.map((d, i) => `<tr><td class="n">${i + 1}</td><td>${esc(d.dept)} <small style="color:var(--mute)">${d.people}명</small></td><td class="s">🐟 ${d.total}</td></tr>`).join('')}</table>` : '<div class="empty">학과를 적고 하면 학과별 합계에 들어가요.</div>';
   const me = B.me ? `<p class="sub" style="margin:8px 2px 0">내 오늘 최고 기록: <b>${B.me.rank}등</b> (🐟 ${B.me.score} · ${secs(B.me.ms)}) · 오늘 ${B.players}명 참여</p>` : `<p class="sub" style="margin:8px 2px 0">오늘 ${B.players}명 참여</p>`;
   const id = 'tb' + Math.random().toString(36).slice(2, 7);
@@ -292,10 +300,28 @@ $('go').onclick = async () => {
   await newRound(); await go(); toast('3분 시작! 장소 이름을 보고 츄르를 찾아가요.', 4000);
 };
 $('resume').onclick = () => { open(null); go(); };
-$('restart').onclick = async () => { open(null); await newRound(); await go(); toast('처음부터 다시!'); };
+$('restart').onclick = async () => { open(null); await flyOnCat(); await newRound(); await go(); toast('처음부터 다시!'); };
 $('quit').onclick = () => finish(true);
-$('again').onclick = async () => { open(null); await newRound(); await go(); toast('3분 시작!'); };
+$('again').onclick = async () => { open(null); await flyOnCat(); await newRound(); await go(); toast('3분 시작!'); };
 $('home').onclick = goHome;
+// 랭킹에서 이름을 누르면: 지도를 위에서 내려다보며 그 판의 지나간 길(선)과 그날의 츄르 자리(핀)
+let routeBack = null;
+async function showRoute(id) {
+  let R; try { R = await api('/path?id=' + id); } catch (e) { toast(e.message); return; }
+  if (!R.path || R.path.length < 2) { toast('이 기록에는 지나간 길이 남아 있지 않아요.'); return; }
+  routeBack = (document.querySelector('.modal.on') || {}).id || null; open(null);
+  if (flyOn) { flyOn = false; pos = null; await map.voxelFly({ on: false }).catch(() => {}); }
+  document.body.classList.add('route'); document.body.classList.remove('locked');
+  $('rtName').textContent = R.name; $('rtInfo').textContent = `🐟 ${R.score} · ${secs(R.ms)} · ${R.day}`;
+  const xs = R.path.map(p => p[0]).concat(R.spots.map(s => s.x)), zs = R.path.map(p => p[1]).concat(R.spots.map(s => s.z));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  await map.focus({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, zoom: Math.max(180, Math.max(x1 - x0, z1 - z0) * 1.6), pitch: 1.2 }).catch(() => {});
+  await map.line({ id: 'route', points: R.path, color: '#e8552e', width: 4 }).catch(() => {});
+  for (const s of R.spots) await map.addPin({ id: 'rt-' + s.id, x: s.x, z: s.z, label: s.name, color: '#244f3d' }).catch(() => {});
+}
+async function closeRoute() { await map.clearLine('route').catch(() => {}); await map.clearPins().catch(() => {}); document.body.classList.remove('route'); open(routeBack || 'lobby'); }
+document.addEventListener('click', e => { const tr = e.target.closest && e.target.closest('tr[data-run]'); if (tr) showRoute(+tr.dataset.run); });
+$('rtClose').onclick = closeRoute;
 
 try { await loadToday(); } catch (e) { toast(e.message, 6000); }
 await showStartBoard();
