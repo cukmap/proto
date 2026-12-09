@@ -55,7 +55,7 @@ input.f{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px soli
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;color:#33463b;margin-top:12px;background:var(--bg);border-radius:10px;padding:10px 12px}
 .keys b{font-family:ui-monospace,monospace;font-size:12px;background:#fff;border:1px solid #d7e2db;border-radius:5px;padding:1px 6px;justify-self:start}
 .sec{font-size:14px;font-weight:800;margin:16px 2px 6px;color:var(--g)}
-#rkTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}.dnav{font:inherit;font-size:18px;font-weight:800;line-height:1;width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;color:var(--g)}.dnav:disabled{opacity:.3;cursor:default}
+#rkTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}.dday{font:inherit;font-size:14px;font-weight:800;color:var(--g);background:none;border:0;cursor:pointer;padding:4px 8px;border-radius:8px}.dday:hover{background:#eef5f0}.dday small{color:var(--mute);font-weight:600}#rkCal{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px;background:#fff}.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.calh b{font-size:14px;color:var(--ink)}.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.calg i{font-style:normal;font-size:11px;color:var(--mute);padding:2px 0}.calg span,.calg button{font:inherit;font-size:13px;padding:7px 0;border-radius:8px;border:0;background:none}.calg button{cursor:pointer;color:var(--ink);font-weight:700}.calg button.has{color:#111}.calg button:not(.has){color:var(--mute);font-weight:500}.calg button:hover{background:#eef5f0}.calg button.sel{background:var(--g);color:#fff}.calg span.none{color:#97a39b}.calg span.out{color:#e3e8e4}.calk{font-size:11.5px;color:var(--mute);margin:6px 2px 0}.calk b{color:#111}.dnav{font:inherit;font-size:18px;font-weight:800;line-height:1;width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;color:var(--g)}.dnav:disabled{opacity:.3;cursor:default}
 table.rk{width:100%;border-collapse:collapse;font-size:13.5px}
 table.rk td{padding:5px 6px;border-bottom:1px solid var(--line)}
 table.rk td.n{width:34px;font-weight:900;color:var(--g)}table.rk td.s{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -125,7 +125,7 @@ body.route #routeBar{display:flex}body.route #hud,body.route #modeBtn{display:no
     <div><label class="f" for="dept">학과 (선택)</label><div class="dsel"><input class="f" id="dept" maxlength="20" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="deptList" aria-autocomplete="list" placeholder="검색 (예: 정통, 컴공)"><ul id="deptList" role="listbox"></ul></div></div></div>
   <div class="row" style="margin-top:14px"><button class="big alt" id="back" style="flex:0 0 30%">← 돌아가기</button><button class="big" id="go">오늘의 판 시작</button></div>
   <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프(고양이라 높이 뛰어요)</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>잠깐 멈춤</span></div>
-  <div class="sec" id="rkTitle">오늘의 랭킹</div><div id="rkStart"></div>
+  <div class="sec" id="rkTitle">오늘의 랭킹</div><div id="rkCal" hidden></div><div id="rkStart"></div>
 </div></div>
 
 <div class="modal" id="menu"><div class="box">
@@ -227,13 +227,28 @@ function rankHtml(B, title) {
 let rkDay = null;
 const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const dayLabel = d => { const [, m, dd] = d.split('-'); return `${+m}월 ${+dd}일`; };
+let rkDays = new Map(), rkFirst = null, calMon = null; // 참여자가 있는 날 → 인원, 기록 첫날, 달력에 펼친 달(YYYY-MM)
 async function showStartBoard(day) {
-  rkDay = day || (T ? T.day : null); const isToday = !T || rkDay === T.day;
-  $('rkTitle').innerHTML = `<button class="dnav" id="rkPrev" aria-label="전날 랭킹">‹</button><span>${isToday ? '오늘의 랭킹' : dayLabel(rkDay) + ' 랭킹'} <small style="color:var(--mute);font-weight:600">${rkDay || ''}</small></span><button class="dnav" id="rkNext" aria-label="다음 날 랭킹"${isToday ? ' disabled' : ''}>›</button>`;
+  rkDay = day || (T ? T.day : null); const isToday = !T || rkDay === T.day; $('rkCal').hidden = true;
+  $('rkTitle').innerHTML = `<button class="dnav" id="rkPrev" aria-label="전날 랭킹">‹</button><button class="dday" id="rkDate" aria-label="날짜 골라 보기" aria-expanded="false">${isToday ? '오늘의 랭킹' : dayLabel(rkDay) + ' 랭킹'} <small>${rkDay || ''} ▾</small></button><button class="dnav" id="rkNext" aria-label="다음 날 랭킹"${isToday ? ' disabled' : ''}>›</button>`;
   const B = await loadBoard(isToday ? null : rkDay); $('rkStart').innerHTML = rankHtml(B, '');
-  const first = B && B.first; $('rkPrev').disabled = !!(first && rkDay <= first);
+  if (B && B.days) { rkDays = new Map(B.days.map(d => [d.day, d.n])); rkFirst = B.first; }
+  $('rkPrev').disabled = !!(rkFirst && rkDay <= rkFirst);
   $('rkPrev').onclick = () => showStartBoard(dayAdd(rkDay, -1)); $('rkNext').onclick = () => showStartBoard(dayAdd(rkDay, 1));
+  $('rkDate').onclick = () => { const c = $('rkCal'); if (!c.hidden) { c.hidden = true; $('rkDate').setAttribute('aria-expanded', 'false'); return; } calMon = rkDay.slice(0, 7); drawCal(); c.hidden = false; $('rkDate').setAttribute('aria-expanded', 'true'); };
   return B;
+}
+// 달력(2026-12-09 사용자): 가운데 날짜를 누르면 펼침. 기록 첫날 ~ 오늘만, 참여자가 있는 날은 진하게(누르면 그날 랭킹), 없는 날은 회색
+function drawCal() {
+  const today = T ? T.day : rkDay, lo = (rkFirst || today).slice(0, 7), hi = today.slice(0, 7);
+  const [y, m] = calMon.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), nd = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let h = `<div class="calh"><button class="dnav" data-m="-1" aria-label="이전 달"${calMon <= lo ? ' disabled' : ''}>‹</button><b>${y}년 ${m}월</b><button class="dnav" data-m="1" aria-label="다음 달"${calMon >= hi ? ' disabled' : ''}>›</button></div><div class="calg">${'일월화수목금토'.split('').map(w => `<i>${w}</i>`).join('')}`;
+  for (let i = 0; i < first.getUTCDay(); i++) h += '<span></span>';
+  for (let d = 1; d <= nd; d++) { const ds = `${calMon}-${String(d).padStart(2, '0')}`, n = rkDays.get(ds) || 0, can = ds <= today && (!rkFirst || ds >= rkFirst), on = n > 0 || ds === today;
+    h += can && on ? `<button data-d="${ds}" class="${n ? 'has' : ''}${ds === rkDay ? ' sel' : ''}" title="${n ? n + '명 참여' : '오늘'}">${d}</button>` : `<span class="${can ? 'none' : 'out'}">${d}</span>`; }
+  $('rkCal').innerHTML = h + '</div><p class="calk"><b>진한 날</b> 참여자가 있는 날 · 회색은 없는 날</p>';
+  $('rkCal').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const [yy, mm] = calMon.split('-').map(Number), x = new Date(Date.UTC(yy, mm - 1 + +b.dataset.m, 1)); calMon = x.toISOString().slice(0, 7); drawCal(); });
+  $('rkCal').querySelectorAll('[data-d]').forEach(b => b.onclick = () => showStartBoard(b.dataset.d));
 }
 
 // 한 판 상태
