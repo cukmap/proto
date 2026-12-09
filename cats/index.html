@@ -282,6 +282,16 @@ async function eat(s) {
   drawList(); pop(`🐟 냠! ${s.name}`);
   if (G.got.size === T.spots.length) finish();
 }
+// 오늘 내 최고 기록과 비교 한 줄(2026-12-09 사용자: 1초씩 깎는 재미). 순위는 그대로 한 사람당 최고 기록 하나
+function vsBest(run, prev) {
+  if (!run || !prev) return '';
+  const d = Math.round(prev.ms / 1000) - Math.round(run.ms / 1000);
+  if (run.score > prev.score) return `내 최고 기록 경신! (🐟 ${prev.score} → ${run.score})`;
+  if (run.score < prev.score) return `내 최고 기록은 🐟 ${prev.score} · ${secs(prev.ms)}이에요.`;
+  if (d > 0) return `내 최고 기록 ${d}초 단축!`;
+  if (d === 0) return '내 최고 기록과 같아요.';
+  return `내 최고 ${secs(prev.ms)}까지 ${-d}초.`;
+}
 async function finish(quit) {
   if (G.over) return; G.over = true; G.running = false; await map.voxelFly({ unlock: true }).catch(() => {})
   // 기록(2026-12-09): 다 모으면 플레이 시간, 아니면 마지막 츄르를 먹은 시각 — 같은 개수끼리도 더 빨리 채운 사람이 앞섬(전에는 모두 3:00으로 같았음)
@@ -293,7 +303,7 @@ async function finish(quit) {
   // 기록 올리기
   if (pos) G.path.push([+pos[0].toFixed(1), +pos[2].toFixed(1)]);
   try { const B = await api('/run', { method: 'POST', body: JSON.stringify({ day: T.day, name: ls.get('cukcats.name', '익명'), dept: ls.get('cukcats.dept', ''), got: G.gotT, path: G.path }) });
-    if (n) $('endSub').textContent = `${playTxt}.` + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
+    if (n) $('endSub').textContent = `${playTxt}.` + (vsBest(B.run, B.prev) ? ' ' + vsBest(B.run, B.prev) : '') + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
     $('rkEnd').innerHTML = rankHtml(B, '오늘의 랭킹');
   } catch (e) { $('endSub').textContent += ' (' + e.message + ')'; $('rkEnd').innerHTML = rankHtml(await loadBoard(), '오늘의 랭킹'); }
 }
