@@ -51,6 +51,7 @@ body.playing:not(.locked):not(.menu) #clickhint,body.explore:not(.locked):not(.m
 .row{display:flex;gap:8px}.row>*{flex:1}
 label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:8px 0 4px}
 input.f{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #cfdcd3;border-radius:10px}
+.dsel{position:relative}#deptList{position:absolute;left:0;right:0;top:100%;z-index:20;max-height:240px;overflow:auto;background:#fff;border:1px solid #cfdcd3;border-radius:10px;margin:4px 0 0;padding:4px;list-style:none;display:none;box-shadow:0 8px 24px rgba(0,0,0,.12)}#deptList.on{display:block}#deptList li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}#deptList li.on,#deptList li:hover{background:#eef5f0}#deptList li.g{font-size:11.5px;font-weight:800;color:var(--mute);cursor:default;padding:8px 10px 2px;background:none}#deptList li.none{color:var(--mute);cursor:default;background:none}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;color:#33463b;margin-top:12px;background:var(--bg);border-radius:10px;padding:10px 12px}
 .keys b{font-family:ui-monospace,monospace;font-size:12px;background:#fff;border:1px solid #d7e2db;border-radius:5px;padding:1px 6px;justify-self:start}
 .sec{font-size:14px;font-weight:800;margin:16px 2px 6px;color:var(--g)}
@@ -121,7 +122,7 @@ body.route #routeBar{display:flex}body.route #hud,body.route #modeBtn{display:no
   <h2>🐈 치삼이의 츄르 대작전</h2>
   <p class="sub">치삼이가 되어 성심교정을 돌아다니며 <b>3분 안에 츄르를 최대한 많이</b> 모으세요. 츄르는 오늘 하루 모두 같은 곳에 있고, 내일이면 자리가 바뀌어요. 5개를 다 모으면 그 자리에서 끝나요. 많이 모은 사람이, 개수가 같으면 그 개수를 더 빨리 채운 사람이 위로 가요. 어디에 있는지는 <b>장소 이름</b>만 알려 줘요. 학교를 잘 아는 고양이가 이겨요.</p>
   <div class="row"><div><label class="f" for="nick">닉네임</label><input class="f" id="nick" maxlength="12" placeholder="예: 성심고양이"></div>
-    <div><label class="f" for="dept">학과 (선택)</label><input class="f" id="dept" maxlength="20" placeholder="예: 미디어기술콘텐츠학과"></div></div>
+    <div><label class="f" for="dept">학과 (선택)</label><div class="dsel"><input class="f" id="dept" maxlength="20" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="deptList" aria-autocomplete="list" placeholder="검색 (예: 정통, 컴공)"><ul id="deptList" role="listbox"></ul></div></div></div>
   <div class="row" style="margin-top:14px"><button class="big alt" id="back" style="flex:0 0 30%">← 돌아가기</button><button class="big" id="go">오늘의 판 시작</button></div>
   <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프(고양이라 높이 뛰어요)</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>잠깐 멈춤</span></div>
   <div class="sec" id="rkTitle">오늘의 랭킹</div><div id="rkStart"></div>
@@ -157,7 +158,7 @@ let ID = ls.get('cukcats.id', ''); if (!/^[A-Za-z0-9_-]{20,64}$/.test(ID)) { ID 
 const api = async (p, o = {}) => { let r; for (let k = 0; ; k++) { try { r = await fetch(API + p, { ...o, headers: { 'content-type': 'application/json', 'x-cats-id': ID, ...(o.headers || {}) } }); break; } catch (e) { if (k >= 2) throw new Error('인터넷 연결이 끊겨 서버에 닿지 않았어요.'); await new Promise(ok => setTimeout(ok, 1500)); } } const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '서버에 닿지 않았어요.'); return j; };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const secs = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }; // 플레이 시간 m:ss
-$('nick').value = ls.get('cukcats.name', ''); $('dept').value = ls.get('cukcats.dept', '');
+$('nick').value = ls.get('cukcats.name', '');
 
 // 블록 모형(한 칸 25cm)
 function catCells(L) {
@@ -183,6 +184,35 @@ catch (e) { mapFail('지도를 불러오지 못했어요. 인터넷 연결을 �
 let T = null;
 async function loadToday() { T = await api('/today'); }
 async function loadBoard(day) { try { return await api('/board' + (day ? '?day=' + day : '')); } catch (e) { return null; } }
+// 학과 고르기(2026-12-09 사용자: 같은 학과를 여러 이름으로 적거나 오타 → 목록에서 고르기, 검색으로 빨리 찾기)
+// 목록은 서버(/today)가 줌. 비우면 학과 없이. 검색: 이름 앞부분·중간, 줄임말(정통·컴공), 글자 순서(정보전자 → 정보통신전자공학부)
+let DEPTS = [], DEPT = new Set(), dIdx = -1;
+const dN = s => String(s || '').replace(/[\s·ㆍ.\-_()]/g, '').toLowerCase();
+const dSub = (q, s) => { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length; };
+function dScore(q, d) { const n = dN(d.name), al = d.alias.map(dN); if (n === q || al.includes(q)) return 100; if (n.startsWith(q)) return 90; if (al.some(a => a.startsWith(q))) return 80; if (n.includes(q)) return 70; if (al.some(a => a.includes(q))) return 60; if (q.length >= 2 && dSub(q, n)) return 40; return 0; }
+function deptInit() {
+  DEPTS = (T && T.depts) || []; DEPT = new Set(DEPTS.map(d => d.name));
+  const saved = ls.get('cukcats.dept', ''), hit = saved && !DEPT.has(saved) ? DEPTS.filter(d => dScore(dN(saved), d) >= 80) : []; // 예전에 직접 적은 학과: 확실히 하나로 맞으면 정식 명칭으로, 아니면 다시 고르게
+  $('dept').value = DEPT.has(saved) ? saved : hit.length === 1 ? hit[0].name : '';
+}
+function deptRender(all) {
+  const q = all === true ? '' : dN($('dept').value), ul = $('deptList'); dIdx = -1; let html = '';
+  if (!q) { let g = ''; for (const d of DEPTS) { if (d.group !== g) { g = d.group; html += `<li class="g">${esc(g)}</li>`; } html += `<li role="option" data-v="${esc(d.name)}">${esc(d.name)}</li>`; } }
+  else { const hit = DEPTS.map(d => [dScore(q, d), d]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 12);
+    html = hit.length ? hit.map(([, d]) => `<li role="option" data-v="${esc(d.name)}">${esc(d.name)}</li>`).join('') : '<li class="none">목록에 없어요. 비워 두고 시작해도 돼요.</li>'; }
+  ul.innerHTML = html; ul.classList.add('on'); $('dept').setAttribute('aria-expanded', 'true'); ul.scrollTop = 0;
+  if (q) deptMove(1);
+}
+function deptMove(k) { const o = [...$('deptList').querySelectorAll('li[data-v]')]; if (!o.length) return; dIdx = Math.max(0, Math.min(o.length - 1, dIdx + k)); o.forEach((li, i) => li.classList.toggle('on', i === dIdx)); o[dIdx].scrollIntoView({ block: 'nearest' }); }
+function deptPick(v) { $('dept').value = v; deptClose(); }
+function deptClose() { $('deptList').classList.remove('on'); $('dept').setAttribute('aria-expanded', 'false'); }
+$('dept').addEventListener('focus', () => { const has = DEPT.has($('dept').value); deptRender(has); if (has) { $('dept').select(); const li = $('deptList').querySelector(`li[data-v="${CSS.escape($('dept').value)}"]`); if (li) { li.classList.add('on'); li.scrollIntoView({ block: 'nearest' }); } } }); // 이미 고른 학과면 전체 목록 + 글자 선택(바로 다시 검색)
+$('dept').addEventListener('input', deptRender);
+$('dept').addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); if (!$('deptList').classList.contains('on')) deptRender(); else deptMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); deptMove(-1); } else if (e.key === 'Enter') { const o = $('deptList').querySelectorAll('li[data-v]')[dIdx]; if (o && $('deptList').classList.contains('on')) { e.preventDefault(); deptPick(o.dataset.v); } } else if (e.key === 'Escape') deptClose(); });
+$('deptList').addEventListener('mousedown', e => e.preventDefault()); // 고르기 전에 입력칸이 포커스를 잃지 않게
+$('deptList').addEventListener('click', e => { const li = e.target.closest('li[data-v]'); if (li) deptPick(li.dataset.v); });
+$('dept').addEventListener('blur', () => { deptClose(); const v = $('dept').value.trim(); if (!v || DEPT.has(v)) return; const q = dN(v), hit = DEPTS.filter(d => dScore(q, d) >= 80); if (hit.length === 1) $('dept').value = hit[0].name; });
+
 function rankHtml(B, title) {
   if (!B) return '<div class="empty">랭킹을 불러오지 못했어요.</div>';
   const past = T && B.day && B.day < T.day, oneDay = past ? '그날' : '오늘'; // 지난 날 랭킹(2026-12-09)
@@ -313,7 +343,8 @@ map.on('fly', e => {
 
 $('go').onclick = async () => {
   const name = $('nick').value.trim(); if (!name) { toast('닉네임을 적어 주세요. 랭킹에 나와요.'); $('nick').focus(); return; }
-  ls.set('cukcats.name', name); ls.set('cukcats.dept', $('dept').value.trim());
+  const dv = $('dept').value.trim(); if (dv && !DEPT.has(dv)) { toast('학과는 목록에서 골라 주세요. 비워 둬도 돼요.'); $('dept').focus(); return; }
+  ls.set('cukcats.name', name); ls.set('cukcats.dept', dv);
   if (!T) { toast('오늘의 판을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); return; }
   open(null); setMode('game');
   await flyOnCat();
@@ -345,6 +376,7 @@ document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== '
 $('rtClose').onclick = closeRoute;
 
 try { await loadToday(); } catch (e) { toast(e.message, 6000); }
+deptInit();
 await showStartBoard();
 })().catch(e => { console.error(e); alert('불러오지 못했어요: ' + e.message); });
 </script>
