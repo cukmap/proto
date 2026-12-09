@@ -118,7 +118,7 @@ body.route #routeBar{display:flex}body.route #hud,body.route #modeBtn{display:no
 
 <div class="modal" id="start"><div class="box">
   <h2>🐈 치삼이의 츄르 대작전</h2>
-  <p class="sub">치삼이가 되어 성심교정을 돌아다니며 <b>3분 안에 츄르를 최대한 많이</b> 모으세요. 츄르는 오늘 하루 모두 같은 곳에 있고, 내일이면 자리가 바뀌어요. 5개를 다 모으면 그 자리에서 끝나고, 더 빨리 모은 사람이 위로 가요. 어디에 있는지는 <b>장소 이름</b>만 알려 줘요. 학교를 잘 아는 고양이가 이겨요.</p>
+  <p class="sub">치삼이가 되어 성심교정을 돌아다니며 <b>3분 안에 츄르를 최대한 많이</b> 모으세요. 츄르는 오늘 하루 모두 같은 곳에 있고, 내일이면 자리가 바뀌어요. 5개를 다 모으면 그 자리에서 끝나요. 많이 모은 사람이, 개수가 같으면 그 개수를 더 빨리 채운 사람이 위로 가요. 어디에 있는지는 <b>장소 이름</b>만 알려 줘요. 학교를 잘 아는 고양이가 이겨요.</p>
   <div class="row"><div><label class="f" for="nick">닉네임</label><input class="f" id="nick" maxlength="12" placeholder="예: 성심고양이"></div>
     <div><label class="f" for="dept">학과 (선택)</label><input class="f" id="dept" maxlength="20" placeholder="예: 미디어기술콘텐츠학과"></div></div>
   <div class="row" style="margin-top:14px"><button class="big alt" id="back" style="flex:0 0 30%">← 돌아가기</button><button class="big" id="go">오늘의 판 시작</button></div>
@@ -226,15 +226,16 @@ async function eat(s) {
 }
 async function finish(quit) {
   if (G.over) return; G.over = true; G.running = false; await map.voxelFly({ unlock: true }).catch(() => {})
-  const n = G.got.size, play = n === T.spots.length ? Math.max(...G.gotT.map(g => g.t)) : T.rules.roundS, playTxt = secs(play * 1000);
+  // 기록(2026-12-09): 다 모으면 플레이 시간, 아니면 마지막 츄르를 먹은 시각 — 같은 개수끼리도 더 빨리 채운 사람이 앞섬(전에는 모두 3:00으로 같았음)
+  const n = G.got.size, play = n ? Math.max(...G.gotT.map(g => g.t)) : T.rules.roundS, playTxt = n === T.spots.length ? `플레이 시간 ${secs(play * 1000)}` : `${n}개째를 ${secs(play * 1000)}에 먹었어요`;
   $('endTitle').textContent = n === T.spots.length ? '🎉 오늘의 츄르를 모두 모았어요!' : quit ? '여기까지 할게요' : '⏰ 시간 끝!';
   $('endScore').innerHTML = `🐟 ${n}<small> / ${T.spots.length}</small>`;
-  $('endSub').textContent = n ? `플레이 시간 ${playTxt}. 기록을 올리는 중…` : '츄르를 하나도 못 먹었어요. 하나 이상 먹어야 랭킹에 올라가요. 장소 이름을 보고 다시 도전해 보세요!';
+  $('endSub').textContent = n ? `${playTxt}. 기록을 올리는 중…` : '츄르를 하나도 못 먹었어요. 하나 이상 먹어야 랭킹에 올라가요. 장소 이름을 보고 다시 도전해 보세요!';
   $('rkEnd').innerHTML = ''; open('end');
   // 기록 올리기
   if (pos) G.path.push([+pos[0].toFixed(1), +pos[2].toFixed(1)]);
   try { const B = await api('/run', { method: 'POST', body: JSON.stringify({ day: T.day, name: ls.get('cukcats.name', '익명'), dept: ls.get('cukcats.dept', ''), got: G.gotT, path: G.path }) });
-    if (n) $('endSub').textContent = `플레이 시간 ${playTxt}.` + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
+    if (n) $('endSub').textContent = `${playTxt}.` + (B.me ? ` 오늘 내 최고 기록은 ${B.me.rank}등이에요.` : '');
     $('rkEnd').innerHTML = rankHtml(B, '오늘의 랭킹');
   } catch (e) { $('endSub').textContent += ' (' + e.message + ')'; $('rkEnd').innerHTML = rankHtml(await loadBoard(), '오늘의 랭킹'); }
 }
