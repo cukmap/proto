@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>치삼이의 츄르 대작전 · 성심교정</title>
-<meta name="description" content="고양이 치삼이가 되어 3분 동안 성심교정 곳곳의 츄르를 모아요. 오늘의 츄르 5개, 오늘 랭킹 · 학과별 합계.">
-<meta property="og:type" content="website"><meta property="og:url" content="https://cats.cukmap.com/"><meta property="og:title" content="🐈 치삼이의 츄르 대작전"><meta property="og:description" content="고양이가 되어 3분 동안 성심교정의 츄르를 모아요. 오늘의 츄르 5개, 오늘 랭킹 · 학과별 합계."><meta property="og:image" content="https://cats.cukmap.com/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="고양이 치삼이가 되어 3분 동안 성심교정 곳곳의 츄르를 모아요. 오늘의 츄르 5개, 오늘 랭킹 · 학과별 누적 합계.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://cats.cukmap.com/"><meta property="og:title" content="🐈 치삼이의 츄르 대작전"><meta property="og:description" content="고양이가 되어 3분 동안 성심교정의 츄르를 모아요. 오늘의 츄르 5개, 오늘 랭킹 · 학과별 누적 합계."><meta property="og:image" content="https://cats.cukmap.com/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <!-- 시안: 고양이(치삼이)가 되어 cukmap 3D 지도(실제 모습, 실내 없음)를 고양이 눈높이로 돌아다니며 츄르를 모은다.
-     한 판 3분, 오늘의 츄르 5개(날짜마다 자리가 바뀌고 모두 같은 판). 오늘 랭킹 · 학과별 합계.
+     한 판 3분, 오늘의 츄르 5개(날짜마다 자리가 바뀌고 모두 같은 판). 오늘 랭킹 · 학과별 누적 합계.
      츄르 자리 이름이 실제 장소라서, 잘하려면 학교 지리를 알아야 한다 → 랭킹이 학교 지리를 익히는 동기. 서버: cukmap.com/api/cats -->
 <style>
 :root{--g:#244f3d;--o:#e8552e;--ink:#26392f;--mute:#6b7a70;--line:#dfe7e0;--bg:#f7faf7}
@@ -185,11 +185,11 @@ async function loadBoard() { try { return await api('/board'); } catch (e) { ret
 function rankHtml(B, title) {
   if (!B) return '<div class="empty">랭킹을 불러오지 못했어요.</div>';
   const top = B.top.length ? `<table class="rk">${B.top.map(r => `<tr class="${r.me ? 'me' : ''}"${r.id ? ` data-run="${r.id}" tabindex="0" role="button" title="누르면 이 기록의 지나간 길을 지도에서 봐요"` : ''}><td class="n">${r.rank}</td><td>${esc(r.name)}${r.dept ? ` <small style="color:var(--mute)">${esc(r.dept)}</small>` : ''}${r.id ? '<span class="rt">길 보기 ›</span>' : ''}</td><td class="s">🐟 ${r.score} · ${secs(r.ms)}</td></tr>`).join('')}</table>` : '<div class="empty">아직 아무도 안 했어요. 첫 기록의 주인공이 되어 보세요!</div>';
-  const dp = B.depts.length ? `<table class="rk">${B.depts.map((d, i) => `<tr><td class="n">${i + 1}</td><td>${esc(d.dept)} <small style="color:var(--mute)">${d.people}명</small></td><td class="s">🐟 ${d.total}</td></tr>`).join('')}</table>` : '<div class="empty">학과를 적고 하면 학과별 합계에 들어가요.</div>';
+  const dp = B.depts.length ? `<table class="rk">${B.depts.map((d, i) => `<tr><td class="n">${i + 1}</td><td>${esc(d.dept)} <small style="color:var(--mute)">${d.people}명</small></td><td class="s">🐟 ${d.total}</td></tr>`).join('')}</table>` : '<div class="empty">학과를 적고 하면 학과별 누적 합계에 들어가요.</div>';
   const me = B.me ? `<p class="sub" style="margin:8px 2px 0">내 오늘 최고 기록: <b>${B.me.rank}등</b> (🐟 ${B.me.score} · ${secs(B.me.ms)}) · 오늘 ${B.players}명 참여</p>` : `<p class="sub" style="margin:8px 2px 0">오늘 ${B.players}명 참여</p>`;
   const id = 'tb' + Math.random().toString(36).slice(2, 7);
   setTimeout(() => { const w = document.getElementById(id); if (!w) return; w.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { w.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); w.querySelector('.p1').style.display = b.dataset.t === '1' ? '' : 'none'; w.querySelector('.p2').style.display = b.dataset.t === '2' ? '' : 'none'; }); });
-  return `<div id="${id}">${title ? `<div class="sec">${title}</div>` : ''}<div class="tabs"><button class="on" data-t="1">개인</button><button data-t="2">학과별 합계</button></div><div class="p1">${top}</div><div class="p2" style="display:none">${dp}</div>${me}</div>`;
+  return `<div id="${id}">${title ? `<div class="sec">${title}</div>` : ''}<div class="tabs"><button class="on" data-t="1">개인</button><button data-t="2">학과별 누적</button></div><div class="p1">${top}</div><div class="p2" style="display:none">${dp}${B.depts.length ? '<p class="sub" style="margin:6px 2px 0">첫날부터 지금까지 더한 값이에요. 한 사람은 하루에 가장 좋은 판 하나만 들어가요.</p>' : ''}</div>${me}</div>`;
 }
 async function showStartBoard() { const B = await loadBoard(); $('rkTitle').textContent = `오늘의 랭킹 (${T ? T.day : ''})`; $('rkStart').innerHTML = rankHtml(B, ''); return B; }
 
