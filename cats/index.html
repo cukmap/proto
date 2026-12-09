@@ -54,6 +54,7 @@ input.f{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px soli
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;color:#33463b;margin-top:12px;background:var(--bg);border-radius:10px;padding:10px 12px}
 .keys b{font-family:ui-monospace,monospace;font-size:12px;background:#fff;border:1px solid #d7e2db;border-radius:5px;padding:1px 6px;justify-self:start}
 .sec{font-size:14px;font-weight:800;margin:16px 2px 6px;color:var(--g)}
+#rkTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}.dnav{font:inherit;font-size:18px;font-weight:800;line-height:1;width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;color:var(--g)}.dnav:disabled{opacity:.3;cursor:default}
 table.rk{width:100%;border-collapse:collapse;font-size:13.5px}
 table.rk td{padding:5px 6px;border-bottom:1px solid var(--line)}
 table.rk td.n{width:34px;font-weight:900;color:var(--g)}table.rk td.s{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -181,17 +182,29 @@ catch (e) { mapFail('지도를 불러오지 못했어요. 인터넷 연결을 �
 // 오늘의 판
 let T = null;
 async function loadToday() { T = await api('/today'); }
-async function loadBoard() { try { return await api('/board'); } catch (e) { return null; } }
+async function loadBoard(day) { try { return await api('/board' + (day ? '?day=' + day : '')); } catch (e) { return null; } }
 function rankHtml(B, title) {
   if (!B) return '<div class="empty">랭킹을 불러오지 못했어요.</div>';
-  const top = B.top.length ? `<table class="rk">${B.top.map(r => `<tr class="${r.me ? 'me' : ''}"${r.id ? ` data-run="${r.id}" tabindex="0" role="button" title="누르면 이 기록의 지나간 길을 지도에서 봐요"` : ''}><td class="n">${r.rank}</td><td>${esc(r.name)}${r.dept ? ` <small style="color:var(--mute)">${esc(r.dept)}</small>` : ''}${r.id ? '<span class="rt">길 보기 ›</span>' : ''}</td><td class="s">🐟 ${r.score} · ${secs(r.ms)}</td></tr>`).join('')}</table>` : '<div class="empty">아직 아무도 안 했어요. 첫 기록의 주인공이 되어 보세요!</div>';
+  const past = T && B.day && B.day < T.day, oneDay = past ? '그날' : '오늘'; // 지난 날 랭킹(2026-12-09)
+  const top = B.top.length ? `<table class="rk">${B.top.map(r => `<tr class="${r.me ? 'me' : ''}"${r.id ? ` data-run="${r.id}" tabindex="0" role="button" title="누르면 이 기록의 지나간 길을 지도에서 봐요"` : ''}><td class="n">${r.rank}</td><td>${esc(r.name)}${r.dept ? ` <small style="color:var(--mute)">${esc(r.dept)}</small>` : ''}${r.id ? '<span class="rt">길 보기 ›</span>' : ''}</td><td class="s">🐟 ${r.score} · ${secs(r.ms)}</td></tr>`).join('')}</table>` : (past ? '<div class="empty">이 날은 기록이 없어요.</div>' : '<div class="empty">아직 아무도 안 했어요. 첫 기록의 주인공이 되어 보세요!</div>');
   const dp = B.depts.length ? `<table class="rk">${B.depts.map((d, i) => `<tr><td class="n">${i + 1}</td><td>${esc(d.dept)} <small style="color:var(--mute)">${d.people}명</small></td><td class="s">🐟 ${d.total}</td></tr>`).join('')}</table>` : '<div class="empty">학과를 적고 하면 학과별 누적 합계에 들어가요.</div>';
-  const me = B.me ? `<p class="sub" style="margin:8px 2px 0">내 오늘 최고 기록: <b>${B.me.rank}등</b> (🐟 ${B.me.score} · ${secs(B.me.ms)}) · 오늘 ${B.players}명 참여</p>` : `<p class="sub" style="margin:8px 2px 0">오늘 ${B.players}명 참여</p>`;
+  const me = B.me ? `<p class="sub" style="margin:8px 2px 0">내 ${oneDay} 최고 기록: <b>${B.me.rank}등</b> (🐟 ${B.me.score} · ${secs(B.me.ms)}) · ${oneDay} ${B.players}명 참여</p>` : `<p class="sub" style="margin:8px 2px 0">${oneDay} ${B.players}명 참여</p>`;
   const id = 'tb' + Math.random().toString(36).slice(2, 7);
   setTimeout(() => { const w = document.getElementById(id); if (!w) return; w.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { w.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); w.querySelector('.p1').style.display = b.dataset.t === '1' ? '' : 'none'; w.querySelector('.p2').style.display = b.dataset.t === '2' ? '' : 'none'; }); });
-  return `<div id="${id}">${title ? `<div class="sec">${title}</div>` : ''}<div class="tabs"><button class="on" data-t="1">개인</button><button data-t="2">학과별 누적</button></div><div class="p1">${top}</div><div class="p2" style="display:none">${dp}${B.depts.length ? '<p class="sub" style="margin:6px 2px 0">첫날부터 지금까지 먹은 츄르를 모두 더한 값이에요. 한 판 할 때마다 학과 점수가 올라가요.</p>' : ''}</div>${me}</div>`;
+  return `<div id="${id}">${title ? `<div class="sec">${title}</div>` : ''}<div class="tabs"><button class="on" data-t="1">개인</button><button data-t="2">학과별 누적</button></div><div class="p1">${top}</div><div class="p2" style="display:none">${dp}${B.depts.length ? `<p class="sub" style="margin:6px 2px 0">${past ? '첫날부터 그날까지' : '첫날부터 지금까지'} 먹은 츄르를 모두 더한 값이에요. 한 판 할 때마다 학과 점수가 올라가요.</p>` : ''}</div>${me}</div>`;
 }
-async function showStartBoard() { const B = await loadBoard(); $('rkTitle').textContent = `오늘의 랭킹 (${T ? T.day : ''})`; $('rkStart').innerHTML = rankHtml(B, ''); return B; }
+// 첫 화면 랭킹: ‹ › 로 지난 날 랭킹도 봄(2026-12-09 사용자). 게임 끝 화면은 오늘만
+let rkDay = null;
+const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const dayLabel = d => { const [, m, dd] = d.split('-'); return `${+m}월 ${+dd}일`; };
+async function showStartBoard(day) {
+  rkDay = day || (T ? T.day : null); const isToday = !T || rkDay === T.day;
+  $('rkTitle').innerHTML = `<button class="dnav" id="rkPrev" aria-label="전날 랭킹">‹</button><span>${isToday ? '오늘의 랭킹' : dayLabel(rkDay) + ' 랭킹'} <small style="color:var(--mute);font-weight:600">${rkDay || ''}</small></span><button class="dnav" id="rkNext" aria-label="다음 날 랭킹"${isToday ? ' disabled' : ''}>›</button>`;
+  const B = await loadBoard(isToday ? null : rkDay); $('rkStart').innerHTML = rankHtml(B, '');
+  const first = B && B.first; $('rkPrev').disabled = !!(first && rkDay <= first);
+  $('rkPrev').onclick = () => showStartBoard(dayAdd(rkDay, -1)); $('rkNext').onclick = () => showStartBoard(dayAdd(rkDay, 1));
+  return B;
+}
 
 // 한 판 상태
 let G = null, pos = null, flyOn = false, START = null;
