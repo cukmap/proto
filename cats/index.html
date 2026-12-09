@@ -115,7 +115,7 @@ body.route #routeBar{display:flex}body.route #hud,body.route #modeBtn{display:no
   <h2>자유 탐방</h2><p class="sub">시간 제한 없이 마음껏 걸어 다녀요.</p>
   <button class="big" id="eResume">▶ 계속 걷기</button>
   <div class="row" style="margin-top:8px"><button class="big alt" id="eGame">🐟 츄르 게임 하기</button><button class="big alt" id="eOut">3D 지도로 나가기</button></div>
-  <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>이 메뉴</span></div>
+  <div class="keys"><b>W A S D</b><span>달리기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프</span><b>Shift</b><span>누르고 있으면 천천히 걷기</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>이 메뉴</span></div>
 </div></div>
 
 <div class="modal" id="start"><div class="box">
@@ -124,7 +124,7 @@ body.route #routeBar{display:flex}body.route #hud,body.route #modeBtn{display:no
   <div class="row"><div><label class="f" for="nick">닉네임</label><input class="f" id="nick" maxlength="12" placeholder="예: 성심고양이"></div>
     <div><label class="f" for="dept">학과 (선택)</label><div class="dsel"><input class="f" id="dept" maxlength="20" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="deptList" aria-autocomplete="list" placeholder="검색 (예: 정통, 컴공)"><ul id="deptList" role="listbox"></ul></div></div></div>
   <div class="row" style="margin-top:14px"><button class="big alt" id="back" style="flex:0 0 30%">← 돌아가기</button><button class="big" id="go">오늘의 판 시작</button></div>
-  <div class="keys"><b>W A S D</b><span>걷기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프(고양이라 높이 뛰어요)</span><b>Shift</b><span>달리기 (W를 빠르게 두 번 눌러도 돼요)</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>잠깐 멈춤</span></div>
+  <div class="keys"><b>W A S D</b><span>달리기</span><b>마우스</b><span>둘러보기</span><b>스페이스</b><span>점프(고양이라 높이 뛰어요)</span><b>Shift</b><span>누르고 있으면 천천히 걷기</span><b>V</b><span>내 고양이 보기 ↔ 고양이 눈으로 보기</span><b>Esc</b><span>잠깐 멈춤</span></div>
   <div class="sec" id="rkTitle">오늘의 랭킹</div><div id="rkCal" hidden></div><div id="rkStart"></div>
 </div></div>
 
@@ -157,7 +157,7 @@ let ID = ls.get('cukcats.id', ''); if (!/^[A-Za-z0-9_-]{20,64}$/.test(ID)) { ID 
 // 2026-12-07: 인터넷이 잠깐 끊기면(휴대폰에서 흔함) 영어 오류(Failed to fetch) 대신 우리말로, 그리고 두 번 더 다시 시도(서버가 거절한 건 다시 안 함)
 const api = async (p, o = {}) => { let r; for (let k = 0; ; k++) { try { r = await fetch(API + p, { ...o, headers: { 'content-type': 'application/json', 'x-cats-id': ID, ...(o.headers || {}) } }); break; } catch (e) { if (k >= 2) throw new Error('인터넷 연결이 끊겨 서버에 닿지 않았어요.'); await new Promise(ok => setTimeout(ok, 1500)); } } const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '서버에 닿지 않았어요.'); return j; };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const secs = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }; // 플레이 시간 m:ss
+const secs = ms => { const c = Math.round(ms / 10), s = Math.floor(c / 100); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '.' + String(c % 100).padStart(2, '0'); }; // 기록 m:ss.cc(2026-12-09: 스피드런이라 0.01초까지)
 $('nick').value = ls.get('cukcats.name', '');
 
 // 블록 모형(한 칸 25cm)
@@ -285,12 +285,12 @@ async function eat(s) {
 // 오늘 내 최고 기록과 비교 한 줄(2026-12-09 사용자: 1초씩 깎는 재미). 순위는 그대로 한 사람당 최고 기록 하나
 function vsBest(run, prev) {
   if (!run || !prev) return '';
-  const d = Math.round(prev.ms / 1000) - Math.round(run.ms / 1000);
+  const d = Math.round((prev.ms - run.ms) / 10) / 100, ds = Math.abs(d).toFixed(2);
   if (run.score > prev.score) return `내 최고 기록 경신! (🐟 ${prev.score} → ${run.score})`;
   if (run.score < prev.score) return `내 최고 기록은 🐟 ${prev.score} · ${secs(prev.ms)}이에요.`;
-  if (d > 0) return `내 최고 기록 ${d}초 단축!`;
+  if (d > 0) return `내 최고 기록 ${ds}초 단축!`;
   if (d === 0) return '내 최고 기록과 같아요.';
-  return `내 최고 ${secs(prev.ms)}까지 ${-d}초.`;
+  return `내 최고 ${secs(prev.ms)}까지 ${ds}초.`;
 }
 async function finish(quit) {
   if (G.over) return; G.over = true; G.running = false; await map.voxelFly({ unlock: true }).catch(() => {})
@@ -326,7 +326,7 @@ window.__cats = { get G() { return G; }, get pos() { return pos; } }; // 자동 
 
 // 모드: home(3D 지도) · explore(자유 탐방) · game(츄르 게임)
 let mode = 'home';
-async function flyOnCat() { if (flyOn) return; flyOn = true; await map.voxelFly({ on: true, walk: true, body: 'cat', view: 'third', x: 298, z: 89, yaw: -1.62 }); /* 정문 앞, 학교 쪽을 보고 시작 */ }
+async function flyOnCat() { if (flyOn) return; flyOn = true; await map.voxelFly({ on: true, walk: true, body: 'cat', view: 'third', x: 298, z: 89, yaw: -1.62 }); await map.voxelFly({ autoRun: true }); /* 기본 달리기(Shift = 천천히): Shift 누른 채 Space가 안 먹는 키보드·입력기 때문에(2026-12-09) */ /* 정문 앞, 학교 쪽을 보고 시작 */ }
 async function clearGame() { if (T) await Promise.all(T.spots.map(s => map.voxelUnstamp('ch-' + s.id).catch(() => {}))); G = null; }
 function setMode(m) { mode = m; for (const c of ['home', 'explore', 'playing']) document.body.classList.toggle(c, (m === 'game' ? 'playing' : m) === c); }
 async function goHome() { await clearGame(); open(null); setMode('home'); if (flyOn) { flyOn = false; pos = null; await map.voxelFly({ on: false }).catch(() => {}); } document.body.classList.remove('locked'); }
