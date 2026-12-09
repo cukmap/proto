@@ -189,7 +189,7 @@ function rankHtml(B, title) {
   const me = B.me ? `<p class="sub" style="margin:8px 2px 0">내 오늘 최고 기록: <b>${B.me.rank}등</b> (🐟 ${B.me.score} · ${secs(B.me.ms)}) · 오늘 ${B.players}명 참여</p>` : `<p class="sub" style="margin:8px 2px 0">오늘 ${B.players}명 참여</p>`;
   const id = 'tb' + Math.random().toString(36).slice(2, 7);
   setTimeout(() => { const w = document.getElementById(id); if (!w) return; w.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { w.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); w.querySelector('.p1').style.display = b.dataset.t === '1' ? '' : 'none'; w.querySelector('.p2').style.display = b.dataset.t === '2' ? '' : 'none'; }); });
-  return `<div id="${id}">${title ? `<div class="sec">${title}</div>` : ''}<div class="tabs"><button class="on" data-t="1">개인</button><button data-t="2">학과별 누적</button></div><div class="p1">${top}</div><div class="p2" style="display:none">${dp}${B.depts.length ? '<p class="sub" style="margin:6px 2px 0">첫날부터 지금까지 더한 값이에요. 한 사람은 하루에 가장 좋은 판 하나만 들어가요.</p>' : ''}</div>${me}</div>`;
+  return `<div id="${id}">${title ? `<div class="sec">${title}</div>` : ''}<div class="tabs"><button class="on" data-t="1">개인</button><button data-t="2">학과별 누적</button></div><div class="p1">${top}</div><div class="p2" style="display:none">${dp}${B.depts.length ? '<p class="sub" style="margin:6px 2px 0">첫날부터 지금까지 먹은 츄르를 모두 더한 값이에요. 한 판 할 때마다 학과 점수가 올라가요.</p>' : ''}</div>${me}</div>`;
 }
 async function showStartBoard() { const B = await loadBoard(); $('rkTitle').textContent = `오늘의 랭킹 (${T ? T.day : ''})`; $('rkStart').innerHTML = rankHtml(B, ''); return B; }
 
